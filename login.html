@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BREAKMATCH | Account Access</title>
+<meta name="description" content="Sign in or create your BREAKMATCH account.">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --navy: #071a33;
+  --blue: #12365c;
+  --gold: #d4a94f;
+  --light: #f2f5f8;
+  --text: #17283d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--light);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: var(--navy);
+  padding: 22px 6%;
+  color: white;
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.brand span { color: var(--gold); }
+
+main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 45px 20px;
+}
+
+.panel {
+  background: white;
+  width: 100%;
+  max-width: 460px;
+  padding: 38px;
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(7,26,51,.08);
+}
+
+h1 {
+  color: var(--navy);
+  margin: 0 0 10px;
+  font-size: 27px;
+}
+
+.intro {
+  color: #667386;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #dce2e9;
+  background: white;
+  color: var(--navy);
+  cursor: pointer;
+  border-radius: 5px;
+  font-weight: bold;
+}
+
+.tabs button.active {
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+  margin: 17px 0 7px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd4de;
+  border-radius: 5px;
+  font-size: 15px;
+}
+
+input:focus {
+  outline: 2px solid var(--gold);
+  border-color: var(--gold);
+}
+
+.primary {
+  width: 100%;
+  background: var(--gold);
+  color: var(--navy);
+  border: none;
+  border-radius: 5px;
+  padding: 15px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 24px;
+}
+
+.primary:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.forgot {
+  display: block;
+  text-align: right;
+  margin-top: 13px;
+  color: var(--blue);
+  font-size: 13px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+}
+
+.message {
+  display: none;
+  margin-top: 20px;
+  padding: 13px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.message.success {
+  display: block;
+  background: #e8f5ed;
+  color: #176239;
+}
+
+.message.error {
+  display: block;
+  background: #fbeaea;
+  color: #9a2424;
+}
+
+footer {
+  text-align: center;
+  padding: 22px;
+  font-size: 12px;
+  color: #718096;
+}
+
+.hidden { display: none !important; }
+
+@media(max-width:500px) {
+  .panel { padding: 27px 22px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">BREAK<span>MATCH</span></div>
+</header>
+
+<main>
+<section class="panel">
+
+<h1 id="heading">Welcome back</h1>
+<p class="intro" id="intro">
+  Sign in to access your BREAKMATCH account.
+</p>
+
+<div class="tabs">
+  <button type="button" id="loginTab" class="active">Sign in</button>
+  <button type="button" id="registerTab">Create account</button>
+</div>
+
+<form id="authForm">
+
+  <div id="nameField" class="hidden">
+    <label for="fullName">Full name</label>
+    <input id="fullName" type="text" autocomplete="name"
+      placeholder="Your full name">
+  </div>
+
+  <label for="email">Email address</label>
+  <input id="email" type="email" required
+    autocomplete="email" placeholder="you@example.com">
+
+  <label for="password">Password</label>
+  <input id="password" type="password" required
+    autocomplete="current-password" placeholder="Your password">
+
+  <button class="primary" id="submitButton" type="submit">
+    Sign in
+  </button>
+
+</form>
+
+<button type="button" class="forgot" id="forgotButton">
+  Forgot your password?
+</button>
+
+<div id="message" class="message" role="status" aria-live="polite"></div>
+
+</section>
+</main>
+
+<footer>
+  BREAKMATCH Sports Media · The Stories Behind The Sport
+</footer>
+
+<script>
+const SUPABASE_URL = 'https://smfymoihhxqbacmnfjvc.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop';
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let mode = 'login';
+
+const form = document.getElementById('authForm');
+const heading = document.getElementById('heading');
+const intro = document.getElementById('intro');
+const nameField = document.getElementById('nameField');
+const fullName = document.getElementById('fullName');
+const submitButton = document.getElementById('submitButton');
+const message = document.getElementById('message');
+const loginTab = document.getElementById('loginTab');
+const registerTab = document.getElementById('registerTab');
+const forgotButton = document.getElementById('forgotButton');
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = 'message ' + type;
+}
+
+function clearMessage() {
+  message.textContent = '';
+  message.className = 'message';
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  clearMessage();
+
+  const registering = mode === 'register';
+
+  heading.textContent = registering ? 'Create your account' : 'Welcome back';
+
+  intro.textContent = registering
+    ? 'Join the BREAKMATCH network. Create your individual account to get started.'
+    : 'Sign in to access your BREAKMATCH account.';
+
+  nameField.classList.toggle('hidden', !registering);
+  fullName.required = registering;
+
+  loginTab.classList.toggle('active', !registering);
+  registerTab.classList.toggle('active', registering);
+
+  submitButton.textContent = registering ? 'Create account' : 'Sign in';
+  forgotButton.classList.toggle('hidden', registering);
+}
+
+loginTab.addEventListener('click', () => setMode('login'));
+registerTab.addEventListener('click', () => setMode('register'));
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearMessage();
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Please wait...';
+
+  try {
+    if (mode === 'register') {
+      const name = fullName.value.trim();
+
+      if (!name) {
+        throw new Error('Please enter your full name.');
+      }
+
+      if (password.length < 8) {
+        throw new Error('Your password must be at least 8 characters.');
+      }
+
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showMessage(
+          'Your account has been created and you are signed in.',
+          'success'
+        );
+      } else {
+        showMessage(
+          'Your registration has been received. Please check your email for a verification link before signing in.',
+          'success'
+        );
+      }
+
+    } else {
+      const { error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      showMessage(
+        'You are signed in successfully. Your account dashboard will be available here once it has been built.',
+        'success'
+      );
+    }
+
+  } catch (error) {
+    showMessage(error.message || 'Something went wrong. Please try again.', 'error');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = mode === 'register' ? 'Create account' : 'Sign in';
+  }
+});
+
+forgotButton.addEventListener('click', async () => {
+  clearMessage();
+
+  const email = document.getElementById('email').value.trim();
+
+  if (!email) {
+    showMessage('Please enter your email address first.', 'error');
+    return;
+  }
+
+  try {
+    const { error } = await client.auth.resetPasswordForEmail(email);
+
+    if (error) throw error;
+
+    showMessage(
+      'If an account exists for that email, a password reset message will be sent.',
+      'success'
+    );
+  } catch (error) {
+    showMessage(error.message || 'Unable to request a password reset.', 'error');
+  }
+});
+
+</script>
+</body>
+</html>
