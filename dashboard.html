@@ -20,6 +20,7 @@
   --border: #e1e7ee;
   --white: #ffffff;
   --green: #18794e;
+  --red: #a12c2c;
 }
 
 * { box-sizing: border-box; }
@@ -63,6 +64,11 @@ header {
 button {
   font: inherit;
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .signout {
@@ -188,12 +194,143 @@ h1 {
 }
 
 .notice.error {
-  color: #a12c2c;
+  color: var(--red);
   border-color: #efcaca;
 }
 
 .account-email {
   overflow-wrap: anywhere;
+}
+
+/* Contributor profile editor */
+
+.profile-actions {
+  margin-top: 18px;
+}
+
+.primary-button {
+  background: var(--navy);
+  color: white;
+  border: 1px solid var(--navy);
+  padding: 11px 17px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.primary-button:hover {
+  background: var(--blue);
+}
+
+.secondary-button {
+  background: white;
+  color: var(--navy);
+  border: 1px solid #aebaca;
+  padding: 11px 17px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+.secondary-button:hover {
+  background: var(--light);
+}
+
+.profile-editor {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+
+.profile-editor h3 {
+  color: var(--navy);
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.editor-intro {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.form-field {
+  margin-bottom: 16px;
+}
+
+.form-field label {
+  display: block;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+.form-field input,
+.form-field textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: white;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  outline: 2px solid rgba(18, 54, 92, 0.2);
+  border-color: var(--blue);
+}
+
+.form-field textarea {
+  min-height: 125px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field-help {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.editor-message {
+  display: none;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+
+.editor-message.success {
+  display: block;
+  color: var(--green);
+  background: #e8f5ee;
+  border: 1px solid #c5e5d2;
+}
+
+.editor-message.error {
+  display: block;
+  color: var(--red);
+  background: #fff0f0;
+  border: 1px solid #efcaca;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 footer {
@@ -210,6 +347,7 @@ footer {
   main { margin: 30px auto; }
   .grid { grid-template-columns: 1fr; }
   .card { padding: 20px; }
+  .form-actions button { flex: 1; }
 }
 </style>
 </head>
@@ -240,25 +378,148 @@ footer {
 
     <div class="grid">
 
+      <!-- CONTRIBUTOR PROFILE -->
+
       <section class="card">
         <div class="card-icon">👤</div>
         <h2>My Contributor Profile</h2>
-        <p>Access your existing BREAKMATCH Global Map contributor profile.</p>
+        <p>Manage your existing BREAKMATCH Global Map contributor profile.</p>
+
         <div id="contributorStatus">
           <span class="status">Checking profile...</span>
         </div>
+
         <ul class="detail-list" id="contributorDetails"></ul>
+
+        <div class="profile-actions" id="profileActions" hidden>
+          <button
+            type="button"
+            class="primary-button"
+            id="editProfileButton">
+            Edit Profile
+          </button>
+        </div>
+
+        <div class="profile-editor" id="profileEditor" hidden>
+          <h3>Edit your contributor profile</h3>
+
+          <div class="editor-intro">
+            Changes made here update your existing Global Map profile.
+            Your public listing remains subject to BREAKMATCH approval.
+          </div>
+
+          <form id="profileForm">
+
+            <div class="form-field">
+              <label for="profileFullName">Full name</label>
+              <input
+                type="text"
+                id="profileFullName"
+                maxlength="150"
+                required>
+            </div>
+
+            <div class="form-field">
+              <label for="profileRole">Professional role</label>
+              <input
+                type="text"
+                id="profileRole"
+                maxlength="150"
+                placeholder="e.g. Sports Journalist">
+            </div>
+
+            <div class="form-field">
+              <label for="profileSports">Sports covered</label>
+              <input
+                type="text"
+                id="profileSports"
+                placeholder="e.g. Rugby, Football, Cricket">
+              <span class="field-help">
+                Separate different sports with commas.
+              </span>
+            </div>
+
+            <div class="form-field">
+              <label for="profileCity">Primary city</label>
+              <input
+                type="text"
+                id="profileCity"
+                maxlength="150">
+            </div>
+
+            <div class="form-field">
+              <label for="profileCountry">Primary country</label>
+              <input
+                type="text"
+                id="profileCountry"
+                maxlength="150">
+            </div>
+
+            <div class="form-field">
+              <label for="profileBiography">Biography</label>
+              <textarea
+                id="profileBiography"
+                maxlength="5000"
+                placeholder="Tell publications and organisations about your experience, interests and work."></textarea>
+              <span class="field-help">
+                This biography may appear on your public contributor profile.
+              </span>
+            </div>
+
+            <div class="form-field">
+              <label for="profilePhoto">Profile photo URL</label>
+              <input
+                type="url"
+                id="profilePhoto"
+                maxlength="2000"
+                placeholder="https://example.com/your-photo.jpg">
+              <span class="field-help">
+                Enter a publicly accessible image URL. Leave blank if you do not want a photo displayed.
+              </span>
+            </div>
+
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="primary-button"
+                id="saveProfileButton">
+                Save Changes
+              </button>
+
+              <button
+                type="button"
+                class="secondary-button"
+                id="cancelProfileButton">
+                Cancel
+              </button>
+            </div>
+
+            <div
+              id="profileEditorMessage"
+              class="editor-message"
+              role="status"
+              aria-live="polite">
+            </div>
+
+          </form>
+        </div>
       </section>
+
+      <!-- ORGANISATIONS -->
 
       <section class="card">
         <div class="card-icon">🏢</div>
         <h2>My Organisations</h2>
         <p>Access the clubs, publications and other organisations connected to your account.</p>
+
         <div id="organisationStatus">
           <span class="status">Checking memberships...</span>
         </div>
+
         <ul class="detail-list" id="organisationDetails"></ul>
       </section>
+
+      <!-- BOOKINGS -->
 
       <section class="card">
         <div class="card-icon">📅</div>
@@ -267,14 +528,26 @@ footer {
         <span class="status">Coming soon</span>
       </section>
 
+      <!-- ACCOUNT SETTINGS -->
+
       <section class="card">
         <div class="card-icon">⚙️</div>
         <h2>Account Settings</h2>
         <p>Your individual BREAKMATCH account details.</p>
+
         <ul class="detail-list">
-          <li><strong>Name</strong><br><span id="accountName">Loading...</span></li>
-          <li><strong>Email address</strong><br><span class="account-email" id="accountEmail">Loading...</span></li>
-          <li><strong>Account type</strong><br>Individual account</li>
+          <li>
+            <strong>Name</strong><br>
+            <span id="accountName">Loading...</span>
+          </li>
+          <li>
+            <strong>Email address</strong><br>
+            <span class="account-email" id="accountEmail">Loading...</span>
+          </li>
+          <li>
+            <strong>Account type</strong><br>
+            Individual account
+          </li>
         </ul>
       </section>
 
@@ -302,6 +575,9 @@ const client = window.supabase.createClient(
 const loadingMessage = document.getElementById("loadingMessage");
 const dashboardContent = document.getElementById("dashboardContent");
 const errorMessage = document.getElementById("errorMessage");
+
+let currentUserId = null;
+let currentContributor = null;
 
 function safeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -342,6 +618,99 @@ function showSectionError(status, details, section, error) {
   details.appendChild(item);
 }
 
+function showEditorMessage(message, type) {
+  const element = document.getElementById("profileEditorMessage");
+
+  element.textContent = message;
+  element.className = "editor-message " + type;
+}
+
+function clearEditorMessage() {
+  const element = document.getElementById("profileEditorMessage");
+
+  element.textContent = "";
+  element.className = "editor-message";
+}
+
+function populateProfileForm(contributor) {
+  document.getElementById("profileFullName").value =
+    contributor.full_name || "";
+
+  document.getElementById("profileRole").value =
+    contributor.professional_role || "";
+
+  document.getElementById("profileSports").value =
+    Array.isArray(contributor.sports)
+      ? contributor.sports.join(", ")
+      : "";
+
+  document.getElementById("profileCity").value =
+    contributor.primary_city || "";
+
+  document.getElementById("profileCountry").value =
+    contributor.primary_country || "";
+
+  document.getElementById("profileBiography").value =
+    contributor.biography || "";
+
+  document.getElementById("profilePhoto").value =
+    contributor.profile_photo_url || "";
+}
+
+function renderContributor(contributor) {
+  const status = document.getElementById("contributorStatus");
+  const details = document.getElementById("contributorDetails");
+
+  status.innerHTML =
+    '<span class="status success">Profile linked</span>';
+
+  const sports = Array.isArray(contributor.sports)
+    ? contributor.sports.join(", ")
+    : "Not specified";
+
+  const location = [
+    contributor.primary_city,
+    contributor.primary_country
+  ].filter(Boolean).join(", ") || "Not specified";
+
+  details.innerHTML = `
+    <li>
+      <strong>Name</strong><br>
+      ${safeText(contributor.full_name)}
+    </li>
+    <li>
+      <strong>Professional role</strong><br>
+      ${safeText(contributor.professional_role || "Not specified")}
+    </li>
+    <li>
+      <strong>Sports covered</strong><br>
+      ${safeText(sports)}
+    </li>
+    <li>
+      <strong>Location</strong><br>
+      ${safeText(location)}
+    </li>
+    <li>
+      <strong>Biography</strong><br>
+      ${safeText(contributor.biography || "No biography added yet.")}
+    </li>
+    <li>
+      <strong>Profile photograph</strong><br>
+      ${contributor.profile_photo_url
+        ? "Photo URL added"
+        : "No photograph added"}
+    </li>
+    <li>
+      <strong>Public listing</strong><br>
+      ${contributor.is_publicly_approved && contributor.is_active
+        ? "Active and approved"
+        : "Not currently publicly listed"}
+    </li>
+  `;
+
+  document.getElementById("profileActions").hidden = false;
+}
+
 async function loadDashboard() {
   try {
     const { data: authData, error: authError } =
@@ -355,6 +724,7 @@ async function loadDashboard() {
     }
 
     const user = authData.user;
+    currentUserId = user.id;
 
     const fallbackName =
       user.user_metadata?.full_name ||
@@ -370,11 +740,10 @@ async function loadDashboard() {
     document.getElementById("accountName").textContent =
       fallbackName;
 
-    // Reveal the dashboard before loading its individual sections.
     loadingMessage.hidden = true;
     dashboardContent.hidden = false;
 
-    // Load the account profile independently.
+    // Load individual account details.
     try {
       const { data: profile, error: profileError } =
         await client
@@ -397,7 +766,6 @@ async function loadDashboard() {
       console.error("BREAKMATCH account profile error:", error);
     }
 
-    // Load contributor and organisation information independently.
     await Promise.all([
       loadContributor(user.id),
       loadOrganisations(user.id)
@@ -413,6 +781,9 @@ async function loadDashboard() {
   }
 }
 
+
+// CONTRIBUTOR PROFILE
+
 async function loadContributor(userId) {
   const status = document.getElementById("contributorStatus");
   const details = document.getElementById("contributorDetails");
@@ -420,9 +791,18 @@ async function loadContributor(userId) {
   try {
     const { data, error } = await client
       .from("contributors")
-      .select(
-        "id, full_name, professional_role, primary_city, primary_country, is_active, is_publicly_approved"
-      )
+      .select(`
+        id,
+        full_name,
+        professional_role,
+        sports,
+        primary_city,
+        primary_country,
+        biography,
+        profile_photo_url,
+        is_active,
+        is_publicly_approved
+      `)
       .eq("user_id", userId)
       .limit(1);
 
@@ -431,32 +811,208 @@ async function loadContributor(userId) {
     const contributor = data?.[0];
 
     if (!contributor) {
+      currentContributor = null;
+
       status.innerHTML =
         '<span class="status">No profile linked yet</span>';
 
       details.innerHTML =
         "<li>Your existing Global Map profile can be linked to this account.</li>";
 
+      document.getElementById("profileActions").hidden = true;
+      document.getElementById("profileEditor").hidden = true;
+
       return;
     }
 
-    status.innerHTML =
-      '<span class="status success">Profile linked</span>';
+    currentContributor = contributor;
 
-    details.innerHTML = `
-      <li><strong>Name</strong><br>${safeText(contributor.full_name)}</li>
-      <li><strong>Professional role</strong><br>${safeText(contributor.professional_role || "Not specified")}</li>
-      <li><strong>Location</strong><br>${safeText(
-        [contributor.primary_city, contributor.primary_country]
-          .filter(Boolean).join(", ") || "Not specified"
-      )}</li>
-      <li><strong>Public listing</strong><br>${contributor.is_publicly_approved && contributor.is_active ? "Active and approved" : "Not currently publicly listed"}</li>
-    `;
+    renderContributor(contributor);
+    populateProfileForm(contributor);
 
   } catch (error) {
     showSectionError(status, details, "contributor profile", error);
   }
 }
+
+
+// OPEN AND CLOSE PROFILE EDITOR
+
+document.getElementById("editProfileButton")
+  .addEventListener("click", () => {
+
+    if (!currentContributor) return;
+
+    populateProfileForm(currentContributor);
+    clearEditorMessage();
+
+    document.getElementById("profileEditor").hidden = false;
+    document.getElementById("editProfileButton").hidden = true;
+  });
+
+
+document.getElementById("cancelProfileButton")
+  .addEventListener("click", () => {
+
+    if (currentContributor) {
+      populateProfileForm(currentContributor);
+    }
+
+    clearEditorMessage();
+
+    document.getElementById("profileEditor").hidden = true;
+    document.getElementById("editProfileButton").hidden = false;
+  });
+
+
+// SAVE CONTRIBUTOR PROFILE
+
+document.getElementById("profileForm")
+  .addEventListener("submit", async (event) => {
+
+    event.preventDefault();
+
+    if (!currentContributor || !currentUserId) {
+      showEditorMessage(
+        "Your contributor profile could not be identified. Please refresh the page.",
+        "error"
+      );
+      return;
+    }
+
+    const saveButton = document.getElementById("saveProfileButton");
+    const cancelButton = document.getElementById("cancelProfileButton");
+
+    const fullName =
+      document.getElementById("profileFullName").value.trim();
+
+    const professionalRole =
+      document.getElementById("profileRole").value.trim();
+
+    const sportsText =
+      document.getElementById("profileSports").value;
+
+    const primaryCity =
+      document.getElementById("profileCity").value.trim();
+
+    const primaryCountry =
+      document.getElementById("profileCountry").value.trim();
+
+    const biography =
+      document.getElementById("profileBiography").value.trim();
+
+    const profilePhoto =
+      document.getElementById("profilePhoto").value.trim();
+
+    if (!fullName) {
+      showEditorMessage(
+        "Please enter your full name.",
+        "error"
+      );
+      return;
+    }
+
+    if (profilePhoto) {
+      try {
+        const photoUrl = new URL(profilePhoto);
+
+        if (!["https:", "http:"].includes(photoUrl.protocol)) {
+          throw new Error("Invalid image URL");
+        }
+
+      } catch {
+        showEditorMessage(
+          "Please enter a valid HTTP or HTTPS profile photo URL, or leave the field blank.",
+          "error"
+        );
+        return;
+      }
+    }
+
+    const sports = sportsText
+      .split(",")
+      .map(sport => sport.trim())
+      .filter(Boolean);
+
+    // Only editable profile fields are included.
+    // Account linkage, approval and administrative fields
+    // are deliberately excluded.
+
+    const updates = {
+      full_name: fullName,
+      professional_role: professionalRole || null,
+      sports: sports,
+      primary_city: primaryCity || null,
+      primary_country: primaryCountry || null,
+      biography: biography || null,
+      profile_photo_url: profilePhoto || null
+    };
+
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    clearEditorMessage();
+
+    try {
+      const { data, error } = await client
+        .from("contributors")
+        .update(updates)
+        .eq("id", currentContributor.id)
+        .eq("user_id", currentUserId)
+        .select(`
+          id,
+          full_name,
+          professional_role,
+          sports,
+          primary_city,
+          primary_country,
+          biography,
+          profile_photo_url,
+          is_active,
+          is_publicly_approved
+        `)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error(
+          "No profile was updated. Please refresh the page and try again."
+        );
+      }
+
+      currentContributor = data;
+
+      renderContributor(data);
+      populateProfileForm(data);
+
+      document.getElementById("profileEditor").hidden = true;
+      document.getElementById("editProfileButton").hidden = false;
+
+      showEditorMessage(
+        "Your contributor profile has been updated successfully.",
+        "success"
+      );
+
+    } catch (error) {
+      console.error("BREAKMATCH contributor update error:", error);
+
+      showEditorMessage(
+        (error.code ? "[" + error.code + "] " : "") +
+        (error.message || "We couldn't save your profile. Please try again."),
+        "error"
+      );
+
+    } finally {
+      saveButton.disabled = false;
+      cancelButton.disabled = false;
+      saveButton.textContent = "Save Changes";
+    }
+  });
+
+
+// ORGANISATIONS
 
 async function loadOrganisations(userId) {
   const status = document.getElementById("organisationStatus");
@@ -544,8 +1100,12 @@ async function loadOrganisations(userId) {
   }
 }
 
+
+// SIGN OUT
+
 document.getElementById("signOutButton")
   .addEventListener("click", async () => {
+
     const button = document.getElementById("signOutButton");
 
     button.disabled = true;
@@ -563,13 +1123,20 @@ document.getElementById("signOutButton")
     window.location.replace("login.html");
   });
 
+
+// AUTHENTICATION STATE
+
 client.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" || !session) {
     window.location.replace("login.html");
   }
 });
 
+
+// START DASHBOARD
+
 loadDashboard();
+
 </script>
 
 </body>
