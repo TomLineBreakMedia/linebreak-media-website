@@ -171,6 +171,7 @@ h1 {
   padding: 11px 0;
   font-size: 14px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .detail-list strong {
@@ -319,62 +320,95 @@ function showError(message) {
   errorMessage.hidden = false;
 }
 
+function showSectionError(status, details, section, error) {
+  console.error("BREAKMATCH " + section + " error:", error);
+
+  status.innerHTML =
+    '<span class="status pending">Unable to load</span>';
+
+  details.innerHTML = "";
+
+  const item = document.createElement("li");
+  const heading = document.createElement("strong");
+  heading.textContent = "Loading error";
+
+  const description = document.createElement("div");
+  description.textContent =
+    (error.code ? "[" + error.code + "] " : "") +
+    (error.message || "Unknown database error.");
+
+  item.appendChild(heading);
+  item.appendChild(description);
+  details.appendChild(item);
+}
+
 async function loadDashboard() {
-  const { data: authData, error: authError } =
-    await client.auth.getUser();
-
-  if (authError || !authData.user) {
-    window.location.replace("login.html");
-    return;
-  }
-
-  const user = authData.user;
-
-  const fallbackName =
-    user.user_metadata?.full_name ||
-    user.email?.split("@")[0] ||
-    "there";
-
-  document.getElementById("welcomeHeading").textContent =
-    "Welcome back, " + fallbackName;
-
-  document.getElementById("accountEmail").textContent =
-    user.email || "Not available";
-
-  document.getElementById("accountName").textContent =
-    fallbackName;
-
   try {
-    const { data: profile, error: profileError } =
-      await client
-        .from("profiles")
-        .select("full_name, avatar_url")
-        .eq("id", user.id)
-        .maybeSingle();
+    const { data: authData, error: authError } =
+      await client.auth.getUser();
 
-    if (profileError) throw profileError;
+    if (authError) throw authError;
 
-    const accountName =
-      profile?.full_name || fallbackName;
+    if (!authData.user) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    const user = authData.user;
+
+    const fallbackName =
+      user.user_metadata?.full_name ||
+      user.email?.split("@")[0] ||
+      "there";
 
     document.getElementById("welcomeHeading").textContent =
-      "Welcome back, " + accountName;
+      "Welcome back, " + fallbackName;
+
+    document.getElementById("accountEmail").textContent =
+      user.email || "Not available";
 
     document.getElementById("accountName").textContent =
-      accountName;
+      fallbackName;
 
-    await loadContributor(user.id);
-    await loadOrganisations(user.id);
-
+    // Reveal the dashboard before loading its individual sections.
     loadingMessage.hidden = true;
     dashboardContent.hidden = false;
 
+    // Load the account profile independently.
+    try {
+      const { data: profile, error: profileError } =
+        await client
+          .from("profiles")
+          .select("full_name, avatar_url")
+          .eq("id", user.id)
+          .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      const accountName = profile?.full_name || fallbackName;
+
+      document.getElementById("welcomeHeading").textContent =
+        "Welcome back, " + accountName;
+
+      document.getElementById("accountName").textContent =
+        accountName;
+
+    } catch (error) {
+      console.error("BREAKMATCH account profile error:", error);
+    }
+
+    // Load contributor and organisation information independently.
+    await Promise.all([
+      loadContributor(user.id),
+      loadOrganisations(user.id)
+    ]);
+
   } catch (error) {
-    console.error("Dashboard loading error:", error);
+    console.error("BREAKMATCH dashboard authentication error:", error);
+
     showError(
-      "We couldn't load all your account information. " +
-      "Please refresh the page or sign in again. " +
-      "If the problem continues, contact BREAKMATCH support."
+      "We couldn't verify your account. " +
+      (error.message || "Please sign in again.")
     );
   }
 }
@@ -383,111 +417,137 @@ async function loadContributor(userId) {
   const status = document.getElementById("contributorStatus");
   const details = document.getElementById("contributorDetails");
 
-  const { data, error } = await client
-    .from("contributors")
-    .select(
-      "id, full_name, professional_role, primary_city, primary_country, is_active, is_publicly_approved"
-    )
-    .eq("user_id", userId)
-    .limit(1);
+  try {
+    const { data, error } = await client
+      .from("contributors")
+      .select(
+        "id, full_name, professional_role, primary_city, primary_country, is_active, is_publicly_approved"
+      )
+      .eq("user_id", userId)
+      .limit(1);
 
-  if (error) throw error;
+    if (error) throw error;
 
-  const contributor = data?.[0];
+    const contributor = data?.[0];
 
-  if (!contributor) {
+    if (!contributor) {
+      status.innerHTML =
+        '<span class="status">No profile linked yet</span>';
+
+      details.innerHTML =
+        "<li>Your existing Global Map profile can be linked to this account.</li>";
+
+      return;
+    }
+
     status.innerHTML =
-      '<span class="status">No profile linked yet</span>';
+      '<span class="status success">Profile linked</span>';
 
-    details.innerHTML =
-      "<li>Your existing Global Map profile can be linked to this account.</li>";
-    return;
+    details.innerHTML = `
+      <li><strong>Name</strong><br>${safeText(contributor.full_name)}</li>
+      <li><strong>Professional role</strong><br>${safeText(contributor.professional_role || "Not specified")}</li>
+      <li><strong>Location</strong><br>${safeText(
+        [contributor.primary_city, contributor.primary_country]
+          .filter(Boolean).join(", ") || "Not specified"
+      )}</li>
+      <li><strong>Public listing</strong><br>${contributor.is_publicly_approved && contributor.is_active ? "Active and approved" : "Not currently publicly listed"}</li>
+    `;
+
+  } catch (error) {
+    showSectionError(status, details, "contributor profile", error);
   }
-
-  status.innerHTML =
-    '<span class="status success">Profile linked</span>';
-
-  details.innerHTML = `
-    <li><strong>Name</strong><br>${safeText(contributor.full_name)}</li>
-    <li><strong>Professional role</strong><br>${safeText(contributor.professional_role || "Not specified")}</li>
-    <li><strong>Location</strong><br>${safeText(
-      [contributor.primary_city, contributor.primary_country]
-        .filter(Boolean).join(", ") || "Not specified"
-    )}</li>
-    <li><strong>Public listing</strong><br>${contributor.is_publicly_approved && contributor.is_active ? "Active and approved" : "Not currently publicly listed"}</li>
-  `;
 }
 
 async function loadOrganisations(userId) {
   const status = document.getElementById("organisationStatus");
   const details = document.getElementById("organisationDetails");
 
-  const { data: memberships, error } = await client
-    .from("organisation_members")
-    .select("id, organisation_id, role, membership_status")
-    .eq("user_id", userId);
+  try {
+    const { data: memberships, error } = await client
+      .from("organisation_members")
+      .select("id, organisation_id, role, membership_status")
+      .eq("user_id", userId);
 
-  if (error) throw error;
+    if (error) throw error;
 
-  if (!memberships || memberships.length === 0) {
+    if (!memberships || memberships.length === 0) {
+      status.innerHTML =
+        '<span class="status">No organisations yet</span>';
+
+      details.innerHTML =
+        "<li>Organisations you join or register will appear here.</li>";
+
+      return;
+    }
+
+    const activeMemberships = memberships.filter(
+      membership => membership.membership_status === "active"
+    );
+
+    let organisations = [];
+    let organisationLookupError = null;
+
+    if (activeMemberships.length > 0) {
+      const organisationIds = activeMemberships.map(
+        membership => membership.organisation_id
+      );
+
+      const { data, error: orgError } = await client
+        .from("organisations")
+        .select("id, name, organisation_type, verification_status")
+        .in("id", organisationIds);
+
+      if (orgError) {
+        organisationLookupError = orgError;
+        console.error("BREAKMATCH organisation lookup error:", orgError);
+      } else {
+        organisations = data || [];
+      }
+    }
+
     status.innerHTML =
-      '<span class="status">No organisations yet</span>';
+      `<span class="status success">${memberships.length} membership${memberships.length === 1 ? "" : "s"}</span>`;
 
-    details.innerHTML =
-      "<li>Organisations you join or register will appear here.</li>";
-    return;
+    details.innerHTML = memberships.map(membership => {
+      const organisation = organisations.find(
+        org => org.id === membership.organisation_id
+      );
+
+      const name = organisation
+        ? organisation.name
+        : membership.membership_status === "invited"
+          ? "Organisation invitation"
+          : "Organisation";
+
+      return `
+        <li>
+          <strong>${safeText(name)}</strong><br>
+          Role: ${safeText(membership.role)}<br>
+          Membership: ${safeText(membership.membership_status)}
+          ${organisation
+            ? "<br>Verification: " + safeText(organisation.verification_status)
+            : ""}
+        </li>
+      `;
+    }).join("");
+
+    if (organisationLookupError) {
+      const note = document.createElement("li");
+      note.textContent =
+        "Memberships loaded, but organisation names could not be retrieved: " +
+        (organisationLookupError.message || "Unknown error.");
+      details.appendChild(note);
+    }
+
+  } catch (error) {
+    showSectionError(status, details, "organisation memberships", error);
   }
-
-  const activeMemberships = memberships.filter(
-    membership => membership.membership_status === "active"
-  );
-
-  let organisations = [];
-
-  if (activeMemberships.length > 0) {
-    const organisationIds = activeMemberships.map(
-      membership => membership.organisation_id
-    );
-
-    const { data, error: orgError } = await client
-      .from("organisations")
-      .select("id, name, organisation_type, verification_status")
-      .in("id", organisationIds);
-
-    if (orgError) throw orgError;
-    organisations = data || [];
-  }
-
-  status.innerHTML =
-    `<span class="status success">${memberships.length} membership${memberships.length === 1 ? "" : "s"}</span>`;
-
-  details.innerHTML = memberships.map(membership => {
-    const organisation = organisations.find(
-      org => org.id === membership.organisation_id
-    );
-
-    const name = organisation
-      ? organisation.name
-      : membership.membership_status === "invited"
-        ? "Organisation invitation"
-        : "Organisation";
-
-    return `
-      <li>
-        <strong>${safeText(name)}</strong><br>
-        Role: ${safeText(membership.role)}<br>
-        Membership: ${safeText(membership.membership_status)}
-        ${organisation
-          ? "<br>Verification: " + safeText(organisation.verification_status)
-          : ""}
-      </li>
-    `;
-  }).join("");
 }
 
 document.getElementById("signOutButton")
   .addEventListener("click", async () => {
     const button = document.getElementById("signOutButton");
+
     button.disabled = true;
     button.textContent = "Signing out...";
 
