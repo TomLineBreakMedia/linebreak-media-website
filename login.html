@@ -252,6 +252,10 @@ const client = window.supabase.createClient(
 const AUTH_CALLBACK_URL =
   `${window.location.origin}/auth-callback.html`;
 
+// Destination after successful sign-in.
+const DASHBOARD_URL =
+  `${window.location.origin}/dashboard.html`;
+
 let mode = 'login';
 
 const form = document.getElementById('authForm');
@@ -355,10 +359,9 @@ form.addEventListener('submit', async (event) => {
 
       if (error) throw error;
 
-      showMessage(
-        'You are signed in successfully. Your account dashboard will be available here once it has been built.',
-        'success'
-      );
+      // Send the signed-in user directly to their dashboard.
+      window.location.replace(DASHBOARD_URL);
+      return;
     }
 
   } catch (error) {
