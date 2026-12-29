@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BREAKMATCH | My Account</title>
+<meta name="description" content="Your BREAKMATCH account dashboard.">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --navy: #071a33;
+  --blue: #12365c;
+  --gold: #d4a94f;
+  --light: #f2f5f8;
+  --text: #17283d;
+  --muted: #68778a;
+  --border: #e1e7ee;
+  --white: #ffffff;
+  --green: #18794e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--light);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+  background: var(--navy);
+  color: white;
+  padding: 19px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.brand span { color: var(--gold); }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-right span {
+  font-size: 13px;
+  color: #dce5ef;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.signout {
+  background: transparent;
+  border: 1px solid #8191a5;
+  color: white;
+  padding: 9px 15px;
+  border-radius: 6px;
+}
+
+.signout:hover { background: var(--blue); }
+
+main {
+  width: min(1100px, 90%);
+  margin: 42px auto;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-weight: bold;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 38px);
+  color: var(--navy);
+  margin: 0 0 9px;
+}
+
+.intro {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.section-title {
+  font-size: 18px;
+  color: var(--navy);
+  margin: 32px 0 15px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 23px;
+  box-shadow: 0 3px 12px rgba(7, 26, 51, 0.035);
+}
+
+.card h2 {
+  color: var(--navy);
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 15px;
+}
+
+.card-icon {
+  font-size: 25px;
+  margin-bottom: 14px;
+}
+
+.status {
+  display: inline-block;
+  background: #eef3f8;
+  color: var(--blue);
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 3px;
+}
+
+.status.success {
+  background: #e8f5ee;
+  color: var(--green);
+}
+
+.status.pending {
+  background: #fff5df;
+  color: #916414;
+}
+
+.detail-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.detail-list li {
+  border-top: 1px solid var(--border);
+  padding: 11px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.detail-list strong {
+  color: var(--navy);
+}
+
+.loading, .notice {
+  background: white;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.notice.error {
+  color: #a12c2c;
+  border-color: #efcaca;
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  header { padding: 17px 5%; }
+  .brand { font-size: 21px; }
+  .header-right span { display: none; }
+  main { margin: 30px auto; }
+  .grid { grid-template-columns: 1fr; }
+  .card { padding: 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">BREAK<span>MATCH</span></div>
+  <div class="header-right">
+    <span>My Account</span>
+    <button class="signout" id="signOutButton">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <div class="eyebrow">The Stories Behind The Sport</div>
+  <h1 id="welcomeHeading">Welcome to BREAKMATCH</h1>
+  <p class="intro">
+    Your central account for contributor profiles, organisations and bookings.
+  </p>
+
+  <div id="loadingMessage" class="loading">
+    Loading your account information...
+  </div>
+
+  <div id="dashboardContent" hidden>
+    <h2 class="section-title">Your BREAKMATCH account</h2>
+
+    <div class="grid">
+
+      <section class="card">
+        <div class="card-icon">👤</div>
+        <h2>My Contributor Profile</h2>
+        <p>Access your existing BREAKMATCH Global Map contributor profile.</p>
+        <div id="contributorStatus">
+          <span class="status">Checking profile...</span>
+        </div>
+        <ul class="detail-list" id="contributorDetails"></ul>
+      </section>
+
+      <section class="card">
+        <div class="card-icon">🏢</div>
+        <h2>My Organisations</h2>
+        <p>Access the clubs, publications and other organisations connected to your account.</p>
+        <div id="organisationStatus">
+          <span class="status">Checking memberships...</span>
+        </div>
+        <ul class="detail-list" id="organisationDetails"></ul>
+      </section>
+
+      <section class="card">
+        <div class="card-icon">📅</div>
+        <h2>My Bookings</h2>
+        <p>View your contributor assignments and organisation booking activity.</p>
+        <span class="status">Coming soon</span>
+      </section>
+
+      <section class="card">
+        <div class="card-icon">⚙️</div>
+        <h2>Account Settings</h2>
+        <p>Your individual BREAKMATCH account details.</p>
+        <ul class="detail-list">
+          <li><strong>Name</strong><br><span id="accountName">Loading...</span></li>
+          <li><strong>Email address</strong><br><span class="account-email" id="accountEmail">Loading...</span></li>
+          <li><strong>Account type</strong><br>Individual account</li>
+        </ul>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="errorMessage" class="notice error" hidden></div>
+</main>
+
+<footer>
+  BREAKMATCH Sports Media · The Stories Behind The Sport
+</footer>
+
+<script>
+const SUPABASE_URL = "https://smfymoihhxqbacmnfjvc.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const loadingMessage = document.getElementById("loadingMessage");
+const dashboardContent = document.getElementById("dashboardContent");
+const errorMessage = document.getElementById("errorMessage");
+
+function safeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+function showError(message) {
+  loadingMessage.hidden = true;
+  dashboardContent.hidden = true;
+  errorMessage.textContent = message;
+  errorMessage.hidden = false;
+}
+
+async function loadDashboard() {
+  const { data: authData, error: authError } =
+    await client.auth.getUser();
+
+  if (authError || !authData.user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  const user = authData.user;
+
+  const fallbackName =
+    user.user_metadata?.full_name ||
+    user.email?.split("@")[0] ||
+    "there";
+
+  document.getElementById("welcomeHeading").textContent =
+    "Welcome back, " + fallbackName;
+
+  document.getElementById("accountEmail").textContent =
+    user.email || "Not available";
+
+  document.getElementById("accountName").textContent =
+    fallbackName;
+
+  try {
+    const { data: profile, error: profileError } =
+      await client
+        .from("profiles")
+        .select("full_name, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    const accountName =
+      profile?.full_name || fallbackName;
+
+    document.getElementById("welcomeHeading").textContent =
+      "Welcome back, " + accountName;
+
+    document.getElementById("accountName").textContent =
+      accountName;
+
+    await loadContributor(user.id);
+    await loadOrganisations(user.id);
+
+    loadingMessage.hidden = true;
+    dashboardContent.hidden = false;
+
+  } catch (error) {
+    console.error("Dashboard loading error:", error);
+    showError(
+      "We couldn't load all your account information. " +
+      "Please refresh the page or sign in again. " +
+      "If the problem continues, contact BREAKMATCH support."
+    );
+  }
+}
+
+async function loadContributor(userId) {
+  const status = document.getElementById("contributorStatus");
+  const details = document.getElementById("contributorDetails");
+
+  const { data, error } = await client
+    .from("contributors")
+    .select(
+      "id, full_name, professional_role, primary_city, primary_country, is_active, is_publicly_approved"
+    )
+    .eq("user_id", userId)
+    .limit(1);
+
+  if (error) throw error;
+
+  const contributor = data?.[0];
+
+  if (!contributor) {
+    status.innerHTML =
+      '<span class="status">No profile linked yet</span>';
+
+    details.innerHTML =
+      "<li>Your existing Global Map profile can be linked to this account.</li>";
+    return;
+  }
+
+  status.innerHTML =
+    '<span class="status success">Profile linked</span>';
+
+  details.innerHTML = `
+    <li><strong>Name</strong><br>${safeText(contributor.full_name)}</li>
+    <li><strong>Professional role</strong><br>${safeText(contributor.professional_role || "Not specified")}</li>
+    <li><strong>Location</strong><br>${safeText(
+      [contributor.primary_city, contributor.primary_country]
+        .filter(Boolean).join(", ") || "Not specified"
+    )}</li>
+    <li><strong>Public listing</strong><br>${contributor.is_publicly_approved && contributor.is_active ? "Active and approved" : "Not currently publicly listed"}</li>
+  `;
+}
+
+async function loadOrganisations(userId) {
+  const status = document.getElementById("organisationStatus");
+  const details = document.getElementById("organisationDetails");
+
+  const { data: memberships, error } = await client
+    .from("organisation_members")
+    .select("id, organisation_id, role, membership_status")
+    .eq("user_id", userId);
+
+  if (error) throw error;
+
+  if (!memberships || memberships.length === 0) {
+    status.innerHTML =
+      '<span class="status">No organisations yet</span>';
+
+    details.innerHTML =
+      "<li>Organisations you join or register will appear here.</li>";
+    return;
+  }
+
+  const activeMemberships = memberships.filter(
+    membership => membership.membership_status === "active"
+  );
+
+  let organisations = [];
+
+  if (activeMemberships.length > 0) {
+    const organisationIds = activeMemberships.map(
+      membership => membership.organisation_id
+    );
+
+    const { data, error: orgError } = await client
+      .from("organisations")
+      .select("id, name, organisation_type, verification_status")
+      .in("id", organisationIds);
+
+    if (orgError) throw orgError;
+    organisations = data || [];
+  }
+
+  status.innerHTML =
+    `<span class="status success">${memberships.length} membership${memberships.length === 1 ? "" : "s"}</span>`;
+
+  details.innerHTML = memberships.map(membership => {
+    const organisation = organisations.find(
+      org => org.id === membership.organisation_id
+    );
+
+    const name = organisation
+      ? organisation.name
+      : membership.membership_status === "invited"
+        ? "Organisation invitation"
+        : "Organisation";
+
+    return `
+      <li>
+        <strong>${safeText(name)}</strong><br>
+        Role: ${safeText(membership.role)}<br>
+        Membership: ${safeText(membership.membership_status)}
+        ${organisation
+          ? "<br>Verification: " + safeText(organisation.verification_status)
+          : ""}
+      </li>
+    `;
+  }).join("");
+}
+
+document.getElementById("signOutButton")
+  .addEventListener("click", async () => {
+    const button = document.getElementById("signOutButton");
+    button.disabled = true;
+    button.textContent = "Signing out...";
+
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+      button.disabled = false;
+      button.textContent = "Sign out";
+      alert("We couldn't sign you out. Please try again.");
+      return;
+    }
+
+    window.location.replace("login.html");
+  });
+
+client.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT" || !session) {
+    window.location.replace("login.html");
+  }
+});
+
+loadDashboard();
+</script>
+
+</body>
+</html>
