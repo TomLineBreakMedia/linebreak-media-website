@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BREAKMATCH | Account Verification</title>
+<meta name="description" content="Verify or recover your BREAKMATCH account.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --navy: #071a33;
+  --blue: #12365c;
+  --gold: #d4a94f;
+  --light: #f2f5f8;
+  --text: #17283d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--light);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+.card {
+  width: 100%;
+  max-width: 440px;
+  padding: 38px 30px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(7,26,51,.09);
+  text-align: center;
+}
+.brand {
+  color: var(--navy);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.brand span { color: var(--gold); }
+h1 { font-size: 23px; margin: 25px 0 12px; }
+p { line-height: 1.6; color: #526174; }
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 9px 0;
+  border: 1px solid #ccd5df;
+  border-radius: 7px;
+  font-size: 15px;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--navy);
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: var(--blue); }
+button:disabled { opacity: .6; cursor: wait; }
+#message {
+  margin-top: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.success { color: #167343; }
+.error { color: #b42318; }
+.hidden { display: none; }
+a { color: var(--blue); }
+</style>
+</head>
+
+<body>
+<main class="card">
+  <div class="brand">BREAK<span>MATCH</span></div>
+
+  <section id="loading">
+    <h1>Checking your account</h1>
+    <p>Please wait while we securely process your request.</p>
+  </section>
+
+  <section id="verified" class="hidden">
+    <h1>Email verified</h1>
+    <p>Your email address has been confirmed. Your BREAKMATCH account is ready for the next step.</p>
+    <button onclick="goToLogin()">Continue to sign in</button>
+  </section>
+
+  <section id="recovery" class="hidden">
+    <h1>Choose a new password</h1>
+    <p>Enter your new password below.</p>
+    <form id="passwordForm">
+      <input id="newPassword" type="password" placeholder="New password" minlength="8" required>
+      <input id="confirmPassword" type="password" placeholder="Confirm new password" minlength="8" required>
+      <button id="saveButton" type="submit">Update password</button>
+    </form>
+  </section>
+
+  <section id="updated" class="hidden">
+    <h1>Password updated</h1>
+    <p>Your password has been changed successfully. You can now sign in with your new password.</p>
+    <button onclick="goToLogin()">Continue to sign in</button>
+  </section>
+
+  <div id="message" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      detectSessionInUrl: true,
+      persistSession: true,
+      autoRefreshToken: true
+    }
+  }
+);
+
+const sections = ["loading", "verified", "recovery", "updated"];
+
+function showSection(name) {
+  sections.forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", id !== name);
+  });
+}
+
+function showMessage(message, type = "") {
+  const element = document.getElementById("message");
+  element.textContent = message;
+  element.className = type;
+}
+
+function goToLogin() {
+  window.location.href = "login.html";
+}
+
+async function initialise() {
+  const params = new URLSearchParams(window.location.search);
+  const errorDescription = params.get("error_description");
+  const errorCode = params.get("error_code");
+
+  if (errorDescription || errorCode) {
+    showSection("loading");
+    showMessage(
+      errorDescription || "This verification link could not be used. Please request a new link.",
+      "error"
+    );
+    return;
+  }
+
+  const { data, error } = await client.auth.getSession();
+
+  if (error) {
+    showSection("loading");
+    showMessage(error.message, "error");
+    return;
+  }
+
+  if (!data.session) {
+    showSection("loading");
+    showMessage(
+      "We couldn't find an active verification session. The link may have expired. Please request a new one.",
+      "error"
+    );
+    return;
+  }
+
+  if (sessionStorage.getItem("breakmatch_recovery") === "true") {
+    showSection("recovery");
+    return;
+  }
+
+  showSection("verified");
+}
+
+client.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    sessionStorage.setItem("breakmatch_recovery", "true");
+    showSection("recovery");
+    showMessage("");
+  }
+});
+
+document.getElementById("passwordForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const password = document.getElementById("newPassword").value;
+  const confirmation = document.getElementById("confirmPassword").value;
+  const button = document.getElementById("saveButton");
+
+  if (password.length < 8) {
+    showMessage("Your password must contain at least 8 characters.", "error");
+    return;
+  }
+
+  if (password !== confirmation) {
+    showMessage("The passwords do not match.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Updating...";
+
+  const { error } = await client.auth.updateUser({ password });
+
+  button.disabled = false;
+  button.textContent = "Update password";
+
+  if (error) {
+    showMessage(error.message, "error");
+    return;
+  }
+
+  sessionStorage.removeItem("breakmatch_recovery");
+  showMessage("");
+  showSection("updated");
+});
+
+initialise();
+</script>
+</body>
+</html>
