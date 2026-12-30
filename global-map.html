@@ -30,8 +30,6 @@ body {
 
 a { text-decoration: none; color: inherit; }
 
-/* MAIN WEBSITE HEADER AND NAVIGATION */
-
 header {
   background: #ffffff;
   color: var(--navy);
@@ -80,8 +78,6 @@ nav a.active {
   color: var(--gold);
 }
 
-/* GLOBAL NETWORK INTRODUCTION */
-
 .network-hero {
   background: linear-gradient(120deg, #071a33, #173c63);
   color: white;
@@ -109,8 +105,6 @@ nav a.active {
   color: #dce5ef;
   font-size: 14px;
 }
-
-/* MAP INTRODUCTION */
 
 .intro {
   padding: 28px 5% 20px;
@@ -165,8 +159,6 @@ nav a.active {
   background: #0757bd;
   box-shadow: 0 0 15px #168de9;
 }
-
-/* MAP AND CONTRIBUTOR PANEL */
 
 .map-layout {
   position: relative;
@@ -350,8 +342,6 @@ select {
   color: #f1b5b5;
 }
 
-/* MAP CONTROLS */
-
 .maplibregl-popup-content {
   padding: 13px 16px;
   border: 1px solid #454851;
@@ -386,8 +376,6 @@ select {
   filter: invert(1);
 }
 
-/* WEBSITE FOOTER */
-
 footer {
   background: #041225;
   color: white;
@@ -410,8 +398,6 @@ footer p {
   font-size: 12px;
   margin-top: 8px;
 }
-
-/* MOBILE LAYOUT */
 
 @media(max-width: 800px) {
   header {
@@ -478,8 +464,6 @@ footer p {
 
 <body>
 
-<!-- MAIN WEBSITE HEADER -->
-
 <header>
   <a href="index.html" class="logo">
     <img src="BreakMatch%20Sports%20Media%20Logo.png"
@@ -497,8 +481,6 @@ footer p {
     <a href="enquiries.html">Enquiries</a>
   </nav>
 </header>
-
-<!-- PAGE INTRODUCTION -->
 
 <section class="network-hero">
   <div class="eyebrow">INTERNATIONAL FREELANCE COVERAGE</div>
@@ -523,8 +505,6 @@ footer p {
     <span>Contributor density</span>
   </div>
 </section>
-
-<!-- INTERACTIVE MAP -->
 
 <main class="map-layout">
 
@@ -556,8 +536,6 @@ footer p {
 
 </main>
 
-<!-- WEBSITE FOOTER -->
-
 <footer>
   <div class="footer-logo">BREAKMATCH<span>.</span>SPORTS MEDIA</div>
   <p>THE STORIES BEHIND THE SPORT.</p>
@@ -568,8 +546,9 @@ footer p {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const SUPABASE_URL = "https://jdwafuksblcyuzaajzix.supabase.co";
-const SUPABASE_KEY = "sb_publishable_WVwUFsqXoYO9lS4fOk9amA_eTeRxDZU";
+// BREAKMATCH DEVELOPMENT SUPABASE CONNECTION
+const SUPABASE_URL = "https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
