@@ -146,6 +146,11 @@ input:focus {
   width: 100%;
 }
 
+.forgot:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 .message {
   display: none;
   margin-top: 20px;
@@ -228,6 +233,10 @@ footer {
   Forgot your password?
 </button>
 
+<button type="button" class="forgot" id="resendButton">
+  Resend verification email
+</button>
+
 <div id="message" class="message" role="status" aria-live="polite"></div>
 
 </section>
@@ -268,6 +277,7 @@ const message = document.getElementById('message');
 const loginTab = document.getElementById('loginTab');
 const registerTab = document.getElementById('registerTab');
 const forgotButton = document.getElementById('forgotButton');
+const resendButton = document.getElementById('resendButton');
 
 function showMessage(text, type) {
   message.textContent = text;
@@ -299,6 +309,7 @@ function setMode(newMode) {
 
   submitButton.textContent = registering ? 'Create account' : 'Sign in';
   forgotButton.classList.toggle('hidden', registering);
+  resendButton.classList.toggle('hidden', registering);
 }
 
 loginTab.addEventListener('click', () => setMode('login'));
@@ -369,6 +380,45 @@ form.addEventListener('submit', async (event) => {
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = mode === 'register' ? 'Create account' : 'Sign in';
+  }
+});
+
+resendButton.addEventListener('click', async () => {
+  clearMessage();
+
+  const email = document.getElementById('email').value.trim();
+
+  if (!email) {
+    showMessage('Please enter your email address first.', 'error');
+    return;
+  }
+
+  resendButton.disabled = true;
+  resendButton.textContent = 'Sending...';
+
+  try {
+    const { error } = await client.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: AUTH_CALLBACK_URL
+      }
+    });
+
+    if (error) throw error;
+
+    showMessage(
+      'If this address has an unverified account, a new verification email will be sent. Please check your inbox, including your spam folder.',
+      'success'
+    );
+  } catch (error) {
+    showMessage(
+      error.message || 'Unable to resend the verification email. Please try again.',
+      'error'
+    );
+  } finally {
+    resendButton.disabled = false;
+    resendButton.textContent = 'Resend verification email';
   }
 });
 
