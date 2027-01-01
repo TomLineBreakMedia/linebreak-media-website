@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BREAKMATCH | My Bookings</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a33;--blue:#12365c;--gold:#d4a94f;--light:#f2f5f8;--text:#17283d;--muted:#68778a;--border:#e1e7ee;--green:#18794e;--red:#a12c2c}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:#fff;padding:19px 6%;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brand{font-size:24px;font-weight:800;letter-spacing:2px}.brand span{color:var(--gold)}
+.header-actions{display:flex;gap:12px;align-items:center}a,button{font:inherit}a{color:var(--blue)}button{cursor:pointer}
+.signout{background:transparent;border:1px solid #8191a5;color:white;padding:9px 14px;border-radius:6px}
+main{width:min(1050px,92%);margin:38px auto 60px}h1{color:var(--navy);margin:0 0 8px;font-size:30px}.intro{color:var(--muted);line-height:1.6;margin:0 0 25px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}.navlink{display:inline-block;background:white;border:1px solid var(--border);padding:10px 14px;border-radius:6px;text-decoration:none;color:var(--navy);font-weight:700}
+.panel,.booking{background:white;border:1px solid var(--border);border-radius:10px;padding:22px;margin-bottom:16px;box-shadow:0 4px 16px rgba(7,26,51,.04)}
+.message{padding:14px;border-radius:6px;background:#e8f5ed;color:#176239;margin:15px 0;display:none}.message.error{display:block;background:#fbeaea;color:#9a2424}.empty{padding:35px;text-align:center;color:var(--muted)}
+.booking-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.booking h2{margin:0 0 7px;color:var(--navy);font-size:20px}.org{font-weight:700;color:var(--blue);font-size:14px}
+.status{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;text-transform:capitalize;background:#edf1f5;color:#415166;white-space:nowrap}
+.status.pending{background:#fff4d9;color:#795300}.status.accepted{background:#e5f4eb;color:#176239}.status.declined,.status.cancelled,.status.issue_raised{background:#fbeaea;color:#9a2424}.status.completed{background:#e7eef9;color:#234b7a}
+.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.detail{background:#f7f9fb;padding:12px;border-radius:6px}.detail small{display:block;color:var(--muted);margin-bottom:4px}.detail strong{font-size:14px}
+.description{white-space:pre-wrap;line-height:1.55;margin:14px 0;color:#34445a}.notes{font-size:14px;color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.btn{border:1px solid #ccd5df;background:white;color:var(--navy);padding:10px 14px;border-radius:6px;font-weight:700}.btn.primary{background:var(--gold);border-color:var(--gold)}.btn.danger{color:var(--red);border-color:#e5bcbc}.btn:disabled{opacity:.55;cursor:wait}
+footer{text-align:center;padding:22px;color:#718096;font-size:12px}
+@media(max-width:650px){header{align-items:flex-start}.details{grid-template-columns:1fr}.booking-head{flex-direction:column}.header-actions{align-items:flex-end;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand">BREAK<span>MATCH</span></div><div class="header-actions"><a href="dashboard.html" style="color:white">My Account</a><button class="signout" id="signOut">Sign out</button></div></header>
+<main>
+<h1>My Bookings</h1>
+<p class="intro">Review booking requests from verified organisations, respond to proposed assignments and manage confirmed work. Accepting a request reserves those dates in your availability calendar.</p>
+<div class="toolbar"><a class="navlink" href="contributor-availability.html">← My Availability</a><a class="navlink" href="dashboard.html">← Dashboard</a></div>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<div id="loading" class="panel">Loading your bookings…</div>
+<div id="bookingList" hidden></div>
+</main>
+<footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
+<script>
+const SUPABASE_URL="https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY="sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const el=id=>document.getElementById(id);
+let contributor=null;
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const niceDate=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+const money=(amount,currency)=>new Intl.NumberFormat(undefined,{style:"currency",currency:String(currency||"GBP").trim()}).format(Number(amount||0));
+function showMessage(text,error=false){el("message").textContent=text;el("message").className="message"+(error?" error":"");el("message").style.display="block";}
+async function loadBookings(){
+ const {data,error}=await db.from("booking_requests").select("id,assignment_title,assignment_description,sport,coverage_location,start_date,end_date,proposed_fee_amount,currency,breakmatch_service_fee_amount,travel_expenses,travel_expense_amount,travel_expense_notes,organisation_notes,contributor_notes,status,created_at,organisations(name,organisation_type)").eq("contributor_id",contributor.id).order("created_at",{ascending:false});
+ if(error)throw error;
+ if(!data.length){el("bookingList").innerHTML='<div class="panel empty"><h2>No booking requests yet</h2><p>Requests from verified BREAKMATCH organisations will appear here.</p></div>';}
+ else{
+  el("bookingList").innerHTML=data.map(b=>{
+   const org=b.organisations?.name||"BREAKMATCH organisation";
+   const status=b.status.replaceAll("_"," ");
+   const travel=b.travel_expenses==="offered"?"Offered":b.travel_expenses==="to_be_agreed"?"To be agreed":"Not offered";
+   const actions=b.status==="pending"?'<button class="btn primary" data-action="accepted" data-id="'+b.id+'">Accept request</button><button class="btn danger" data-action="declined" data-id="'+b.id+'">Decline</button>':b.status==="accepted"?'<button class="btn danger" data-action="cancelled" data-id="'+b.id+'">Cancel booking</button>':"";
+   return '<article class="booking"><div class="booking-head"><div><div class="org">'+safe(org)+'</div><h2>'+safe(b.assignment_title)+'</h2></div><span class="status '+safe(b.status)+'">'+safe(status)+'</span></div><div class="details"><div class="detail"><small>Assignment dates</small><strong>'+niceDate(b.start_date)+(b.end_date!==b.start_date?" – "+niceDate(b.end_date):"")+'</strong></div><div class="detail"><small>Proposed contributor fee</small><strong>'+money(b.proposed_fee_amount,b.currency)+'</strong></div><div class="detail"><small>BREAKMATCH service fee</small><strong>'+money(b.breakmatch_service_fee_amount,"GBP")+'</strong><small>Charged separately to the organisation</small></div><div class="detail"><small>Travel expenses</small><strong>'+travel+(b.travel_expense_amount!=null?" · "+money(b.travel_expense_amount,b.currency):"")+'</strong></div><div class="detail"><small>Sport / coverage</small><strong>'+safe([b.sport,b.coverage_location].filter(Boolean).join(" · ")||"Not specified")+'</strong></div></div><div class="description">'+safe(b.assignment_description)+'</div>'+(b.travel_expense_notes?'<p class="notes"><strong>Travel:</strong> '+safe(b.travel_expense_notes)+'</p>':"")+(b.organisation_notes?'<p class="notes"><strong>Organisation notes:</strong> '+safe(b.organisation_notes)+'</p>':"")+(b.contributor_notes?'<p class="notes"><strong>Your notes:</strong> '+safe(b.contributor_notes)+'</p>':"")+'<div class="actions">'+actions+'</div></article>';
+  }).join("");
+ }
+ el("loading").hidden=true;el("bookingList").hidden=false;
+ el("bookingList").querySelectorAll("[data-action]").forEach(btn=>btn.addEventListener("click",()=>act(btn.dataset.id,btn.dataset.action,btn)));
+}
+async function act(id,action,button){
+ const label=button.textContent;button.disabled=true;button.textContent="Please wait…";
+ try{
+  let result;
+  if(action==="accepted"||action==="declined"){
+   result=await db.rpc("respond_to_press_booking_request",{p_booking_request_id:id,p_decision:action,p_contributor_notes:null});
+  }else{
+   const reason=prompt("Optional cancellation reason:");
+   if(reason===null){button.disabled=false;button.textContent=label;return;}
+   result=await db.rpc("cancel_press_booking_request",{p_booking_request_id:id,p_reason:reason||null});
+  }
+  if(result.error)throw result.error;
+  showMessage(action==="accepted"?"Booking accepted. These dates are now protected in your availability calendar.":action==="declined"?"Booking request declined.":"Booking cancelled.");
+  await loadBookings();
+ }catch(e){showMessage(e.message||"We couldn't update this booking.",true);button.disabled=false;button.textContent=label;}
+}
+async function start(){
+ try{
+  const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user){location.replace("login.html");return;}
+  const {data:rows,error:profileError}=await db.from("contributors").select("id").eq("user_id",data.user.id).limit(1);
+  if(profileError)throw profileError;if(!rows?.length)throw new Error("No contributor profile is linked to this account.");
+  contributor=rows[0];await loadBookings();
+ }catch(e){el("loading").textContent=e.message||"Unable to load bookings.";}
+}
+el("signOut").onclick=async()=>{await db.auth.signOut();location.replace("login.html");};
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session)location.replace("login.html");});
+start();
+</script>
+</body>
+</html>
