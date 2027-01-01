@@ -2,6 +2,18 @@
 -- Secure contributor application review workflow.
 -- Adds single-use email review tokens and an atomic approval RPC.
 
+ALTER TABLE public.contributors
+  ADD COLUMN IF NOT EXISTS email text,
+  ADD COLUMN IF NOT EXISTS specialisms text[] NOT NULL DEFAULT '{}'::text[],
+  ADD COLUMN IF NOT EXISTS languages text[] NOT NULL DEFAULT '{}'::text[],
+  ADD COLUMN IF NOT EXISTS experience text,
+  ADD COLUMN IF NOT EXISTS qualifications text,
+  ADD COLUMN IF NOT EXISTS portfolio_links jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS availability text;
+
+CREATE INDEX IF NOT EXISTS contributors_email_lower_idx
+  ON public.contributors (lower(email)) WHERE email IS NOT NULL;
+
 ALTER TABLE public.contributor_applications
   ADD COLUMN IF NOT EXISTS approved_contributor_id uuid
     REFERENCES public.contributors(id) ON DELETE SET NULL,
@@ -45,6 +57,7 @@ DECLARE
   v_application public.contributor_applications%ROWTYPE;
   v_location public.locations%ROWTYPE;
   v_contributor_id uuid;
+  v_matching_user_id uuid;
 BEGIN
   IF p_action NOT IN ('approve', 'reject', 'request_info') THEN
     RAISE EXCEPTION 'Invalid review action';
@@ -110,7 +123,26 @@ BEGIN
         RAISE EXCEPTION 'The resolved map location no longer exists';
       END IF;
 
+      SELECT id INTO v_matching_user_id
+        FROM auth.users
+       WHERE lower(email) = lower(v_application.email)
+       LIMIT 1;
+
+      IF v_matching_user_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.contributors WHERE user_id = v_matching_user_id
+      ) THEN
+        v_matching_user_id := NULL;
+      END IF;
+
       INSERT INTO public.contributors (
+        user_id,
+        email,
+        specialisms,
+        languages,
+        experience,
+        qualifications,
+        portfolio_links,
+        availability,
         full_name,
         professional_role,
         sports,
@@ -122,6 +154,14 @@ BEGIN
         is_publicly_approved
       )
       VALUES (
+        v_matching_user_id,
+        lower(v_application.email),
+        COALESCE(v_application.specialisms, ARRAY[]::text[]),
+        COALESCE(v_application.languages, ARRAY[]::text[]),
+        v_application.experience,
+        v_application.qualifications,
+        COALESCE(v_application.portfolio_links, '[]'::jsonb),
+        v_application.availability,
         v_application.full_name,
         v_application.role,
         COALESCE(v_application.sports, ARRAY[]::text[]),
@@ -193,3 +233,45 @@ REVOKE ALL ON FUNCTION public.review_contributor_application(text, text, text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.review_contributor_application(text, text, text)
   TO service_role;
+
+
+-- Link an approved contributor automatically when they later register
+-- with the same verified email address.
+CREATE OR REPLACE FUNCTION public.breakmatch_link_approved_contributor()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.email IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  UPDATE public.contributors
+     SET user_id = NEW.id,
+         updated_at = now()
+   WHERE lower(email) = lower(NEW.email)
+     AND is_active = true
+     AND is_publicly_approved = true
+     AND user_id IS NULL
+     AND NOT EXISTS (
+       SELECT 1
+         FROM public.contributors existing
+        WHERE existing.user_id = NEW.id
+     );
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS breakmatch_link_approved_contributor
+  ON auth.users;
+
+CREATE TRIGGER breakmatch_link_approved_contributor
+AFTER INSERT OR UPDATE OF email ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.breakmatch_link_approved_contributor();
+
+REVOKE ALL ON FUNCTION public.breakmatch_link_approved_contributor()
+  FROM PUBLIC, anon, authenticated;
