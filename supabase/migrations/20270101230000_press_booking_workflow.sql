@@ -67,7 +67,8 @@ CREATE INDEX booking_request_events_booking_idx
 ALTER TABLE public.booking_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.booking_request_events ENABLE ROW LEVEL SECURITY;
 
-REVOKE INSERT, UPDATE, DELETE ON public.booking_requests, public.booking_request_events FROM anon, authenticated;\nGRANT SELECT ON public.booking_requests, public.booking_request_events TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.booking_requests, public.booking_request_events FROM anon, authenticated;
+GRANT SELECT ON public.booking_requests, public.booking_request_events TO authenticated;
 
 CREATE POLICY "Booking parties and admins can view booking requests"
 ON public.booking_requests
