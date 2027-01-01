@@ -162,6 +162,21 @@ async function initialise() {
     return;
   }
 
+  // Supabase processes the verification URL asynchronously during client startup.
+  // Wait for that exchange to finish before checking whether a session exists.
+  try {
+    await client.auth.initialize();
+  } catch (initialiseError) {
+    showSection("loading");
+    showMessage(
+      initialiseError instanceof Error
+        ? initialiseError.message
+        : "We could not complete the verification link. Please request a new one.",
+      "error"
+    );
+    return;
+  }
+
   const { data, error } = await client.auth.getSession();
 
   if (error) {
