@@ -314,6 +314,8 @@ select {
   line-height: 1.5;
 }
 
+.book-contributor-link{display:inline-block;margin-top:10px;padding:8px 11px;border:1px solid var(--gold);border-radius:4px;color:var(--gold);font-size:11px;font-weight:bold;text-decoration:none}.book-contributor-link:hover{background:var(--gold);color:#071a33}
+
 .profile-bio {
   margin-top: 9px;
   color: #c1c3ca;
@@ -829,6 +831,7 @@ function renderProfiles() {
           ${person.biography
             ? `<div class="profile-bio">${escapeHTML(person.biography)}</div>`
             : ""}
+          <a class="book-contributor-link" href="organisation-bookings.html?contributor=${encodeURIComponent(person.id)}">Book this contributor</a>
         </div>
       </article>
     `;
