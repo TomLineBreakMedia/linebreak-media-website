@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>BREAKMATCH | Application Review</title>
+<style>
+:root{--navy:#071a33;--blue:#12365c;--gold:#d4a94f;--light:#f2f5f8;--text:#17283d;--muted:#68778a;--border:#e1e7ee;--green:#18794e;--red:#a12c2c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:#fff;padding:20px 6%;font-size:24px;font-weight:800;letter-spacing:1.5px}
+header span{color:var(--gold)}
+main{width:min(900px,92%);margin:34px auto 55px}
+.panel{background:#fff;border:1px solid var(--border);border-radius:10px;padding:25px;margin-bottom:18px;box-shadow:0 3px 12px rgba(7,26,51,.035)}
+h1,h2{color:var(--navy)}
+h1{font-size:28px;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 15px}
+p{line-height:1.6}
+.muted{color:var(--muted)}
+.status{padding:13px 15px;border-radius:6px;background:#fff5df;color:#916414;margin:16px 0}
+.status.error{background:#fff0f0;color:var(--red)}
+.status.success{background:#e8f5ee;color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+.item{padding:11px 0;border-bottom:1px solid var(--border);min-width:0}
+.item strong{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.item div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.item a{color:var(--blue);display:block;overflow-wrap:anywhere;margin:3px 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-weight:bold;border:0;border-radius:6px;padding:12px 17px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.action-approve{background:var(--green);color:#fff}
+.action-info{background:var(--blue);color:#fff}
+.action-reject{background:var(--red);color:#fff}
+.confirm{border-top:1px solid var(--border);margin-top:20px;padding-top:20px}
+textarea{width:100%;min-height:110px;padding:12px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;resize:vertical}
+label{display:block;font-weight:bold;margin:0 0 8px}
+.confirm-buttons{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+@media(max-width:620px){header{padding:18px 5%;font-size:21px}.panel{padding:19px}.grid{grid-template-columns:1fr}main{margin-top:22px}}
+</style>
+</head>
+<body>
+<header>BREAK<span>MATCH</span></header>
+<main>
+  <section class="panel">
+    <p class="muted" style="margin:0 0 7px;font-size:12px;font-weight:bold;letter-spacing:1px">ADMINISTRATION · CONTRIBUTOR NETWORK</p>
+    <h1>Application review</h1>
+    <p class="muted">Review the applicant's information below. No action is taken simply by opening this page. You must confirm your decision.</p>
+    <div id="message" class="status">Loading application details…</div>
+  </section>
+
+  <section id="applicationPanel" class="panel hidden">
+    <h2 id="applicantName">Applicant</h2>
+    <div id="applicationDetails" class="grid"></div>
+  </section>
+
+  <section id="decisionPanel" class="panel hidden">
+    <h2>Choose your decision</h2>
+    <p class="muted">Select an action. You will be asked to confirm it before the application is updated.</p>
+    <div class="actions">
+      <button class="action-approve" data-action="approve">Approve application</button>
+      <button class="action-info" data-action="request_info">Request more information</button>
+      <button class="action-reject" data-action="reject">Reject application</button>
+    </div>
+    <div id="confirmPanel" class="confirm hidden">
+      <h2 id="confirmHeading">Confirm decision</h2>
+      <div id="notesWrap" class="hidden">
+        <label for="adminNotes">Message / additional information</label>
+        <textarea id="adminNotes" maxlength="4000" placeholder="Explain what information is needed, or add an optional note for the applicant."></textarea>
+      </div>
+      <p id="confirmDescription" class="muted"></p>
+      <div class="confirm-buttons">
+        <button id="confirmButton" class="action-approve">Confirm action</button>
+        <button id="cancelButton" type="button">Cancel</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
+
+<script>
+const SUPABASE_URL = "https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+const REVIEW_ENDPOINT = SUPABASE_URL + "/functions/v1/review-contributor-application";
+
+const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+const token = hashParams.get("token") || "";
+const requestedAction = hashParams.get("action") || "";
+let selectedAction = "";
+
+const message = document.getElementById("message");
+const applicationPanel = document.getElementById("applicationPanel");
+const decisionPanel = document.getElementById("decisionPanel");
+const confirmPanel = document.getElementById("confirmPanel");
+const confirmButton = document.getElementById("confirmButton");
+
+function showMessage(text, type = "") {
+  message.textContent = text;
+  message.className = "status" + (type ? " " + type : "");
+}
+
+function formatList(value) {
+  return Array.isArray(value) && value.length ? value.join(", ") : "Not provided";
+}
+
+function addDetail(container, label, value) {
+  const item = document.createElement("div");
+  item.className = "item";
+  const heading = document.createElement("strong");
+  heading.textContent = label;
+  const body = document.createElement("div");
+  body.textContent = value || "Not provided";
+  item.append(heading, body);
+  container.appendChild(item);
+}
+
+function addLinks(container, label, links) {
+  const item = document.createElement("div");
+  item.className = "item";
+  const heading = document.createElement("strong");
+  heading.textContent = label;
+  item.appendChild(heading);
+  if (Array.isArray(links) && links.length) {
+    links.forEach(entry => {
+      const url = typeof entry === "string" ? entry : entry?.url;
+      const title = typeof entry === "string" ? entry : (entry?.label || entry?.title || url);
+      const line = document.createElement("div");
+      if (url && /^https?:\/\//i.test(url)) {
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = title || url;
+        line.appendChild(anchor);
+      } else {
+        line.textContent = title || "Link";
+      }
+      item.appendChild(line);
+    });
+  } else {
+    const body = document.createElement("div");
+    body.textContent = "Not provided";
+    item.appendChild(body);
+  }
+  container.appendChild(item);
+}
+
+function renderApplication(app) {
+  document.getElementById("applicantName").textContent = app.full_name || "Applicant";
+  const details = document.getElementById("applicationDetails");
+  details.replaceChildren();
+  addDetail(details, "Email address", app.email);
+  addDetail(details, "Mobile number", app.mobile_number);
+  addDetail(details, "WhatsApp consent", app.whatsapp_consent ? "Yes – opted in" : "No – not opted in");
+  addDetail(details, "Home location", [app.home_city, app.home_region, app.home_country].filter(Boolean).join(", "));
+  addDetail(details, "Location resolution", app.location_resolution_status === "resolved" ? "Resolved" : "Not resolved – approval will be blocked");
+  addDetail(details, "Professional role", app.role);
+  addDetail(details, "Sports", formatList(app.sports));
+  addDetail(details, "Specialisms", formatList(app.specialisms));
+  addDetail(details, "Biography", app.bio);
+  addDetail(details, "Experience", app.experience);
+  addDetail(details, "Qualifications", app.qualifications);
+  addDetail(details, "Languages", formatList(app.languages));
+  addLinks(details, "Portfolio links", app.portfolio_links);
+  const coverage = Array.isArray(app.additional_coverage_locations)
+    ? app.additional_coverage_locations.map(item => typeof item === "string" ? item : [item?.city,item?.region,item?.country].filter(Boolean).join(", ")).filter(Boolean).join("\n")
+    : "";
+  addDetail(details, "Additional coverage locations", coverage || "None listed");
+  addDetail(details, "Availability", app.availability);
+  addDetail(details, "Application status", app.status);
+  addDetail(details, "Submitted", app.created_at ? new Date(app.created_at).toLocaleString() : "Not available");
+
+  applicationPanel.classList.remove("hidden");
+  decisionPanel.classList.remove("hidden");
+
+  if (app.status === "approved" || app.status === "rejected") {
+    decisionPanel.classList.add("hidden");
+    showMessage("This application has already been reviewed.", "error");
+  } else if (app.location_resolution_status !== "resolved") {
+    document.querySelector('[data-action="approve"]').disabled = true;
+    showMessage("Application loaded. The home location has not been resolved, so approval is disabled. You can request more information or reject the application.", "error");
+  } else {
+    showMessage("Application loaded. Choose an action below when you are ready.");
+  }
+}
+
+function chooseAction(action) {
+  selectedAction = action;
+  const names = {
+    approve: "Approve application",
+    reject: "Reject application",
+    request_info: "Request more information"
+  };
+  document.getElementById("confirmHeading").textContent = names[action];
+  document.getElementById("confirmDescription").textContent =
+    action === "approve"
+      ? "This will create and publish the contributor's Global Map profile. If they already have an account using this email, it will be linked. Otherwise, their profile will link automatically when they register using this email."
+      : action === "reject"
+        ? "This will mark the application as rejected and send the applicant an email."
+        : "This will mark the application as awaiting more information and send the applicant the message you provide.";
+  document.getElementById("notesWrap").classList.toggle("hidden", action === "approve");
+  document.getElementById("adminNotes").value = "";
+  confirmButton.className = action === "approve" ? "action-approve" : action === "reject" ? "action-reject" : "action-info";
+  confirmButton.textContent = names[action];
+  confirmPanel.classList.remove("hidden");
+}
+
+document.querySelectorAll("[data-action]").forEach(button => {
+  button.addEventListener("click", () => chooseAction(button.dataset.action));
+});
+
+document.getElementById("cancelButton").addEventListener("click", () => {
+  confirmPanel.classList.add("hidden");
+  selectedAction = "";
+});
+
+confirmButton.addEventListener("click", async () => {
+  if (!selectedAction || !token) return;
+  const notes = document.getElementById("adminNotes").value.trim();
+  if (selectedAction === "request_info" && !notes) {
+    showMessage("Please explain what additional information you need.", "error");
+    return;
+  }
+
+  const descriptions = {
+    approve: "approve this contributor and publish their profile to the Global Map",
+    reject: "reject this contributor application",
+    request_info: "request more information from this applicant"
+  };
+  if (!window.confirm("Are you sure you want to " + descriptions[selectedAction] + "?")) return;
+
+  confirmButton.disabled = true;
+  confirmButton.textContent = "Processing…";
+  showMessage("Updating the application. Please wait.");
+
+  try {
+    const response = await fetch(REVIEW_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_KEY
+      },
+      body: JSON.stringify({ token, action: selectedAction, notes })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "The review action could not be completed.");
+    }
+
+    confirmPanel.classList.add("hidden");
+    decisionPanel.classList.add("hidden");
+    showMessage(
+      selectedAction === "approve"
+        ? "Approved. The contributor profile has been published to the Global Map."
+        : selectedAction === "reject"
+          ? "Application rejected. The applicant has been notified."
+          : "Information requested. The applicant has been emailed.",
+      result.email_sent === false ? "error" : "success"
+    );
+
+    if (result.warning) showMessage(result.warning, "error");
+    history.replaceState(null, "", window.location.pathname);
+  } catch (error) {
+    showMessage(error.message || "Something went wrong. Please try again.", "error");
+    confirmButton.disabled = false;
+    confirmButton.textContent = "Try again";
+  }
+});
+
+async function loadApplication() {
+  if (!token || token.length < 40) {
+    showMessage("This review link is incomplete. Please open the original email link again.", "error");
+    return;
+  }
+
+  try {
+    const response = await fetch(REVIEW_ENDPOINT + "?token=" + encodeURIComponent(token), {
+      method: "GET",
+      headers: { "apikey": SUPABASE_KEY }
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Unable to load this application.");
+    renderApplication(result.application);
+
+    if (["approve", "reject", "request_info"].includes(requestedAction)) {
+      chooseAction(requestedAction);
+    }
+  } catch (error) {
+    showMessage(error.message || "Unable to load this application.", "error");
+  }
+}
+
+loadApplication();
+</script>
+</body>
+</html>
