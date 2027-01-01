@@ -240,7 +240,8 @@ confirmButton.addEventListener("click", async () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": SUPABASE_KEY
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
       },
       body: JSON.stringify({ token, action: selectedAction, notes })
     });
@@ -278,7 +279,11 @@ async function loadApplication() {
   try {
     const response = await fetch(REVIEW_ENDPOINT + "?token=" + encodeURIComponent(token), {
       method: "GET",
-      headers: { "apikey": SUPABASE_KEY }
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
+      },
+      cache: "no-store"
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Unable to load this application.");
