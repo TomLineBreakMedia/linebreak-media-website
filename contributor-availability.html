@@ -63,7 +63,9 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.ge
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function msg(id,text,type){const e=el(id);e.textContent=text;e.className="message "+type;}
 function dateObj(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
-function getEffective(date){const override=dateRows.find(r=>r.availability_date===date);if(override)return {...override,source:"date"};const weekday=dateObj(date).getDay();const rule=weeklyRows.find(r=>r.weekday===weekday);return rule?{...rule,source:"weekly"}:null;}\nfunction getBooking(date){return bookingRows.find(b=>b.start_date<=date&&b.end_date>=date)||null;}\nfunction isWeekdayProtected(weekday){return bookingRows.some(b=>{let d=dateObj(b.start_date),end=dateObj(b.end_date);while(d<=end){if(d.getDay()===weekday)return true;d.setDate(d.getDate()+1);}return false;});}
+function getEffective(date){const override=dateRows.find(r=>r.availability_date===date);if(override)return {...override,source:"date"};const weekday=dateObj(date).getDay();const rule=weeklyRows.find(r=>r.weekday===weekday);return rule?{...rule,source:"weekly"}:null;}
+function getBooking(date){return bookingRows.find(b=>b.start_date<=date&&b.end_date>=date)||null;}
+function isWeekdayProtected(weekday){return bookingRows.some(b=>{let d=dateObj(b.start_date),end=dateObj(b.end_date);while(d<=end){if(d.getDay()===weekday)return true;d.setDate(d.getDate()+1);}return false;});}
 function renderCalendar(){
  const year=viewDate.getFullYear(),month=viewDate.getMonth();
  el("monthLabel").textContent=viewDate.toLocaleDateString(undefined,{month:"long",year:"numeric"});
