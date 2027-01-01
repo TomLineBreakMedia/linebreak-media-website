@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BREAKMATCH | Register an Organisation</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a33;--blue:#12365c;--gold:#d4a94f;--light:#f2f5f8;--text:#17283d;--muted:#68778a;--border:#e1e7ee;--green:#18794e;--red:#a12c2c}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}header{background:var(--navy);color:white;padding:19px 6%;display:flex;justify-content:space-between;align-items:center}.brand{font-size:24px;font-weight:800;letter-spacing:2px}.brand span{color:var(--gold)}header a{color:white}main{width:min(850px,92%);margin:36px auto 60px}.eyebrow{color:#a17b2c;font-weight:bold;font-size:12px;letter-spacing:1.5px}h1{color:var(--navy);font-size:32px;margin:8px 0}.intro{color:var(--muted);line-height:1.6;margin-bottom:24px}.panel{background:white;border:1px solid var(--border);border-radius:10px;padding:25px;margin-bottom:18px;box-shadow:0 3px 12px rgba(7,26,51,.035)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.field{margin-bottom:15px}.field.full{grid-column:1/-1}label{display:block;font-size:13px;font-weight:bold;color:var(--navy);margin-bottom:7px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;color:var(--text);background:white}textarea{min-height:130px;resize:vertical;line-height:1.5}.help{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}.btn{background:var(--navy);color:white;border:0;border-radius:6px;padding:13px 18px;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.message{display:none;padding:14px;border-radius:6px;margin:16px 0;line-height:1.5}.message.success{display:block;background:#e8f5ee;color:var(--green)}.message.error{display:block;background:#fff0f0;color:var(--red)}.notice{background:#f2f5f8;border-left:4px solid var(--gold);padding:14px;color:#526176;font-size:13px;line-height:1.6}.hidden{display:none!important}footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}@media(max-width:620px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}header{padding:17px 5%}.panel{padding:19px}h1{font-size:27px}}
+</style></head><body>
+<header><div class="brand">BREAK<span>MATCH</span></div><a href="dashboard.html">My Account</a></header>
+<main><div class="eyebrow">ORGANISATION NETWORK · VERIFICATION</div><h1>Register your organisation</h1>
+<p class="intro">Apply to represent a publication, sports club, university, league, agency or other sports organisation on BREAKMATCH. Every organisation is reviewed before it can access contributor bookings.</p>
+<section class="panel"><div id="accountNotice" class="notice">Checking your BREAKMATCH account…</div>
+<form id="applicationForm" class="hidden">
+<div class="grid">
+<div class="field full"><label for="orgName">Organisation name *</label><input id="orgName" maxlength="180" required placeholder="e.g. Example Sports News"></div>
+<div class="field"><label for="orgType">Organisation type *</label><select id="orgType" required><option value="">Select type</option><option value="publication">Publication / Media outlet</option><option value="sports_club">Sports club</option><option value="university">University / College</option><option value="league">League / Governing body</option><option value="agency">Agency</option><option value="sports_organisation">Other sports organisation</option><option value="other">Other</option></select></div>
+<div class="field"><label for="country">Country *</label><input id="country" maxlength="150" required placeholder="e.g. Ireland"></div>
+<div class="field full"><label for="website">Website</label><input id="website" type="url" maxlength="500" placeholder="https://www.example.com"><div class="help">Use the full website address, including https://. Leave blank if not applicable.</div></div>
+<div class="field"><label for="contactName">Your name *</label><input id="contactName" maxlength="150" required autocomplete="name"></div>
+<div class="field"><label for="contactEmail">Organisation contact email *</label><input id="contactEmail" type="email" maxlength="254" required autocomplete="email"></div>
+<div class="field full"><label for="contactPhone">Contact telephone</label><input id="contactPhone" type="tel" maxlength="50" placeholder="Include international dialling code"></div>
+<div class="field full"><label for="description">Tell us about the organisation and how you intend to use BREAKMATCH *</label><textarea id="description" minlength="20" maxlength="5000" required placeholder="Describe the organisation, its sports coverage or activities, and who will use BREAKMATCH to find and book contributors."></textarea><div class="help">Minimum 20 characters. Please include enough detail for us to verify the organisation.</div></div>
+<div class="field" style="display:none" aria-hidden="true"><label for="websiteTrap">Leave this field empty</label><input id="websiteTrap" tabindex="-1" autocomplete="off"></div>
+</div>
+<div class="notice">Submitting this application does not automatically create a verified organisation. BREAKMATCH will review the information and contact you by email. If approved, the individual account you are currently signed into will become the organisation's owner.</div>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<p><button class="btn" id="submitButton" type="submit">Submit organisation application</button></p>
+</form>
+<div id="signedOut" class="hidden"><p>You need an individual BREAKMATCH account before you can register an organisation.</p><a class="btn" style="display:inline-block;text-decoration:none" href="login.html">Sign in or create an account</a></div>
+<div id="submitted" class="hidden"><h2 style="color:var(--navy)">Application received</h2><p id="submittedText">Thank you. Your application has been submitted for review.</p><a class="btn" style="display:inline-block;text-decoration:none" href="dashboard.html">Return to your dashboard</a></div>
+</section></main><footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
+<script>
+const SUPABASE_URL="https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY="sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const form=document.getElementById("applicationForm"),notice=document.getElementById("accountNotice"),message=document.getElementById("message"),submit=document.getElementById("submitButton");
+function showMessage(text,type){message.textContent=text;message.className="message "+type;}
+async function init(){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){notice.classList.add("hidden");document.getElementById("signedOut").classList.remove("hidden");return;}
+ notice.textContent="Signed in as "+session.user.email+". This account will be linked as the organisation owner if your application is approved.";
+ form.classList.remove("hidden");
+ const {data:profile}=await client.from("profiles").select("full_name").eq("id",session.user.id).maybeSingle();
+ const name=document.getElementById("contactName");if(profile?.full_name)name.value=profile.full_name;
+ const email=document.getElementById("contactEmail");email.value=session.user.email||"";
+}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();message.className="message";submit.disabled=true;submit.textContent="Submitting…";
+ try{
+  const {data:{session}}=await client.auth.getSession();if(!session)throw new Error("Your session has expired. Please sign in again.");
+  const payload={organisation_name:document.getElementById("orgName").value,organisation_type:document.getElementById("orgType").value,country:document.getElementById("country").value,website:document.getElementById("website").value,contact_name:document.getElementById("contactName").value,contact_email:document.getElementById("contactEmail").value,contact_phone:document.getElementById("contactPhone").value,description:document.getElementById("description").value,website_trap:document.getElementById("websiteTrap").value};
+  const {data,error}=await client.functions.invoke("submit-organisation-application",{body:payload});
+  if(error)throw new Error(data?.error||error.message||"Unable to submit your application.");
+  if(data?.error)throw new Error(data.error);
+  if(!data?.success)throw new Error("We could not confirm your submission. Please try again.");
+  form.classList.add("hidden");notice.classList.add("hidden");document.getElementById("submitted").classList.remove("hidden");
+  document.getElementById("submittedText").textContent=data.message||"Your application has been received. BREAKMATCH will review it and contact you by email.";
+ }catch(err){showMessage(err.message||"Unable to submit your application.", "error");}
+ finally{submit.disabled=false;submit.textContent="Submit organisation application";}
+});
+init().catch(e=>{notice.textContent="Unable to check your account. Please refresh the page or sign in again.";console.error(e);});
+</script></body></html>
