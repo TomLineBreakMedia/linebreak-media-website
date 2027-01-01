@@ -598,6 +598,21 @@
             <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required>
           </div>
 
+          <div class="form-group">
+            <label for="mobile_number">Mobile / WhatsApp number <span class="required">*</span></label>
+            <input
+              type="tel"
+              id="mobile_number"
+              name="mobile_number"
+              maxlength="40"
+              autocomplete="tel"
+              inputmode="tel"
+              placeholder="e.g. +353 87 123 4567"
+              required
+            >
+            <div class="field-help">Include your international country code (for example, +353 for Ireland or +44 for the UK).</div>
+          </div>
+
         </div>
 
         <h3 class="form-heading">2. YOUR LOCATION</h3>
@@ -711,6 +726,13 @@
           </label>
         </div>
 
+        <div class="terms-group">
+          <input type="checkbox" id="whatsapp_consent" name="whatsapp_consent">
+          <label for="whatsapp_consent">
+            I agree that BREAKMATCH may contact me on WhatsApp and invite me to, or add me to, a BREAKMATCH contributor WhatsApp group. I understand that my mobile number may be visible to other members of the group. This is optional and does not affect my application.
+          </label>
+        </div>
+
         <!-- Hidden spam protection field. Leave this in place. -->
         <div class="website-field" aria-hidden="true">
           <label for="website">Leave this field empty</label>
@@ -757,7 +779,7 @@
       Never put a service-role or secret key here.
     */
 
-    const SUPABASE_URL = 'https://smfymoihhxqbacmnfjvc.supabase.co/rest/v1/';
+    const SUPABASE_URL = 'https://smfymoihhxqbacmnfjvc.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop';
 
     const form = document.getElementById('contributorApplicationForm');
@@ -804,6 +826,8 @@
       const application = {
         full_name: formData.get('full_name').trim(),
         email: formData.get('email').trim(),
+        mobile_number: formData.get('mobile_number').trim(),
+        whatsapp_consent: formData.get('whatsapp_consent') === 'on',
         home_city: formData.get('home_city').trim(),
         home_region: formData.get('home_region').trim(),
         home_country: formData.get('home_country').trim(),
