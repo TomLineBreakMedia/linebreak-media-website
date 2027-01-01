@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Join the BREAKMATCH Network | BREAKMATCH Sports Media</title>
-  <meta name="description" content="Join the BREAKMATCH Sports Media network of freelance sports journalists, photographers and content creators.">
+  <meta name="description" content="Apply to join the BREAKMATCH Sports Media network of freelance sports journalists, photographers and content creators.">
 
   <style>
     :root {
@@ -16,6 +16,7 @@
       --light: #f2f5f8;
       --text: #17283d;
       --muted: #667085;
+      --border: #dce2e9;
     }
 
     * {
@@ -213,40 +214,173 @@
       text-transform: uppercase;
     }
 
-    .how-to {
+    .application-section {
       background: var(--white);
     }
 
-    .email-highlight {
-      display: inline-block;
-      margin: 5px 0 20px;
-      padding: 12px 18px;
-      background: var(--navy);
-      color: var(--gold);
-      font-weight: 700;
-      text-decoration: none;
-      overflow-wrap: anywhere;
+    .application-intro {
+      max-width: 800px;
+      margin-bottom: 35px;
     }
 
-    .email-highlight:hover {
+    .application-form {
+      background: var(--light);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 35px;
+    }
+
+    .form-heading {
+      color: var(--navy);
+      font-size: 21px;
+      margin: 30px 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--gold);
+    }
+
+    .form-heading:first-child {
+      margin-top: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      display: block;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 7px;
+    }
+
+    .required {
+      color: #a33b32;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      display: block;
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid #cbd3dd;
+      border-radius: 5px;
+      background: #ffffff;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      outline: 2px solid var(--gold);
+      border-color: var(--navy-light);
+    }
+
+    .form-group textarea {
+      min-height: 115px;
+      resize: vertical;
+    }
+
+    .field-help {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .terms-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 25px 0;
+      font-size: 14px;
+    }
+
+    .terms-group input {
+      width: 18px;
+      height: 18px;
+      margin-top: 4px;
+      flex-shrink: 0;
+      accent-color: var(--navy);
+    }
+
+    .terms-group label {
+      color: var(--text);
+    }
+
+    .submit-button {
+      display: inline-block;
+      border: 0;
+      border-radius: 5px;
+      padding: 15px 30px;
+      background: var(--navy);
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .submit-button:hover {
       background: var(--navy-light);
     }
 
-    .details-list {
-      list-style: none;
-      margin-top: 15px;
+    .submit-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
-    .details-list li {
-      padding: 17px 0;
-      border-bottom: 1px solid #e3e6eb;
+    .form-status {
+      display: none;
+      margin-top: 22px;
+      padding: 15px 18px;
+      border-radius: 5px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
     }
 
-    .details-list strong {
+    .form-status.success {
       display: block;
+      background: #e8f5ec;
+      border: 1px solid #9bc9a8;
+      color: #205b32;
+    }
+
+    .form-status.error {
+      display: block;
+      background: #fbecec;
+      border: 1px solid #e2aaaa;
+      color: #842727;
+    }
+
+    .form-status.info {
+      display: block;
+      background: #eaf0f7;
+      border: 1px solid #b7c9df;
       color: var(--navy);
-      margin-bottom: 4px;
-      letter-spacing: 0.3px;
+    }
+
+    /* Basic honeypot spam field */
+    .website-field {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
     }
 
     .closing {
@@ -276,7 +410,6 @@
     .closing a {
       color: var(--gold);
       font-weight: 700;
-      text-decoration: none;
     }
 
     .closing a:hover {
@@ -354,6 +487,23 @@
       .photo-section img {
         max-height: 390px;
       }
+
+      .application-form {
+        padding: 22px 17px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .form-group.full-width {
+        grid-column: auto;
+      }
+
+      .submit-button {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -390,7 +540,7 @@
     <p>Whether you're an experienced freelance journalist, a university student building your portfolio or a content creator with specialist sporting knowledge, we'd like to hear from you.</p>
 
     <div class="notice">
-      Founding launch phase: expressions of interest will be reviewed as the network develops. Getting in touch does not guarantee paid assignments or immediate work.
+      Founding launch phase: applications will be reviewed individually as the network develops. Applying does not guarantee paid assignments or immediate work.
     </div>
   </section>
 
@@ -399,7 +549,7 @@
       <h2>BECOME A FOUNDING CONTRIBUTOR</h2>
       <div class="gold-line"></div>
 
-      <p>As BREAKMATCH Sports Media enters its launch phase, we're inviting prospective contributors to express their interest in becoming part of our founding network.</p>
+      <p>As BREAKMATCH Sports Media enters its launch phase, we're inviting prospective contributors to apply to become part of our founding network.</p>
 
       <h3>WE'RE LOOKING FOR</h3>
 
@@ -418,38 +568,162 @@
     <div class="photo-caption">The next generation of sports journalism starts here.</div>
   </section>
 
-  <section class="section how-to">
+  <section class="section application-section" id="application">
     <div class="section-inner">
-      <h2>HOW TO EXPRESS YOUR INTEREST</h2>
+
+      <h2>CONTRIBUTOR APPLICATION</h2>
       <div class="gold-line"></div>
 
-      <p>During the launch phase, prospective contributors should contact Tom Sansom directly by email.</p>
+      <div class="application-intro">
+        <p>Interested in joining BREAKMATCH? Complete the application below and tell us about yourself, your experience and the sports you cover.</p>
 
-      <p><strong>Email:</strong></p>
-      <a class="email-highlight" href="mailto:tommsansom@gmail.com">tommsansom@gmail.com</a>
+        <p>Applications are reviewed individually. Once submitted, your application will be recorded as pending while it awaits review. We will contact you using the email address you provide.</p>
 
-      <ul class="details-list">
-        <li>
-          <strong>YOUR SPECIALIST SPORTS</strong>
-          Tell us which sports you know and would like to cover.
-        </li>
-        <li>
-          <strong>YOUR LOCATION</strong>
-          Let us know where you're based and which clubs, teams, competitions or geographical areas you could cover.
-        </li>
-        <li>
-          <strong>YOUR AVAILABILITY</strong>
-          Explain when you're available and whether you can attend events, matches or competitions in person.
-        </li>
-        <li>
-          <strong>YOUR PREVIOUS WORK</strong>
-          Include links to published articles, photography portfolios, videos or other examples of your work. Attachments are also welcome.
-        </li>
-        <li>
-          <strong>A LITTLE ABOUT YOURSELF</strong>
-          Introduce yourself and explain why you'd like to become part of BREAKMATCH Sports Media.
-        </li>
-      </ul>
+        <p><strong>Fields marked with an asterisk (*) are required.</strong></p>
+      </div>
+
+      <form id="contributorApplicationForm" class="application-form">
+
+        <h3 class="form-heading">1. PERSONAL DETAILS</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="full_name">Full name <span class="required">*</span></label>
+            <input type="text" id="full_name" name="full_name" maxlength="150" autocomplete="name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email address <span class="required">*</span></label>
+            <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required>
+          </div>
+
+        </div>
+
+        <h3 class="form-heading">2. YOUR LOCATION</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="home_city">Home city or town <span class="required">*</span></label>
+            <input type="text" id="home_city" name="home_city" maxlength="150" placeholder="e.g. Cork, Cape Town, Sydney" required>
+          </div>
+
+          <div class="form-group">
+            <label for="home_region">Region, county or state</label>
+            <input type="text" id="home_region" name="home_region" maxlength="150" placeholder="e.g. County Cork">
+          </div>
+
+          <div class="form-group full-width">
+            <label for="home_country">Country <span class="required">*</span></label>
+            <input type="text" id="home_country" name="home_country" maxlength="150" placeholder="e.g. Ireland" required>
+          </div>
+
+        </div>
+
+        <h3 class="form-heading">3. PROFESSIONAL DETAILS</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="role">Professional role <span class="required">*</span></label>
+            <select id="role" name="role" required>
+              <option value="">Select your role</option>
+              <option value="Sports Journalist">Sports Journalist</option>
+              <option value="Sports Photographer">Sports Photographer</option>
+              <option value="Sports Writer">Sports Writer</option>
+              <option value="Content Creator">Content Creator</option>
+              <option value="Video Journalist">Video Journalist</option>
+              <option value="Broadcaster">Broadcaster</option>
+              <option value="Student Journalist">Student Journalist</option>
+              <option value="Editor">Editor</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="availability">Availability</label>
+            <input type="text" id="availability" name="availability" maxlength="1000" placeholder="e.g. Weekends, evenings, flexible">
+          </div>
+
+          <div class="form-group full-width">
+            <label for="experience">Previous experience</label>
+            <textarea id="experience" name="experience" maxlength="5000" placeholder="Tell us about your journalism, photography, broadcasting or content creation experience."></textarea>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="qualifications">Education and qualifications</label>
+            <textarea id="qualifications" name="qualifications" maxlength="3000" placeholder="Include relevant degrees, courses, training or professional qualifications."></textarea>
+          </div>
+
+        </div>
+
+        <h3 class="form-heading">4. SPORTS AND SPECIALISMS</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label for="sports">Sports you cover</label>
+            <input type="text" id="sports" name="sports" placeholder="e.g. Rugby, Football, Tennis, Athletics">
+            <div class="field-help">Separate multiple sports with commas.</div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="specialisms">Your specialisms</label>
+            <input type="text" id="specialisms" name="specialisms" placeholder="e.g. Match Reporting, Interviews, Club News">
+            <div class="field-help">Separate multiple specialisms with commas.</div>
+          </div>
+
+        </div>
+
+        <h3 class="form-heading">5. ABOUT YOU</h3>
+
+        <div class="form-group">
+          <label for="bio">Introduce yourself</label>
+          <textarea id="bio" name="bio" maxlength="5000" placeholder="Tell us about yourself, your sporting interests and why you would like to join BREAKMATCH."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="languages">Languages spoken</label>
+          <input type="text" id="languages" name="languages" placeholder="e.g. English, French, Spanish">
+          <div class="field-help">Separate multiple languages with commas.</div>
+        </div>
+
+        <h3 class="form-heading">6. COVERAGE AND PORTFOLIO</h3>
+
+        <div class="form-group">
+          <label for="additional_coverage_locations">Additional locations you can cover</label>
+          <textarea id="additional_coverage_locations" name="additional_coverage_locations" placeholder="List other cities, regions or countries where you could cover sporting events. Separate entries with commas."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="portfolio_links">Links to your previous work</label>
+          <textarea id="portfolio_links" name="portfolio_links" placeholder="Paste links to published articles, photography portfolios, videos, websites or professional profiles. Separate links with commas."></textarea>
+        </div>
+
+        <h3 class="form-heading">7. APPLICATION AGREEMENT</h3>
+
+        <div class="terms-group">
+          <input type="checkbox" id="terms_accepted" name="terms_accepted" required>
+          <label for="terms_accepted">
+            I confirm that the information provided is accurate and understand that submitting this application does not guarantee acceptance, paid assignments or immediate work. I agree that BREAKMATCH Sports Media may use these details to review my application and contact me about my application.
+            <span class="required">*</span>
+          </label>
+        </div>
+
+        <!-- Hidden spam protection field. Leave this in place. -->
+        <div class="website-field" aria-hidden="true">
+          <label for="website">Leave this field empty</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" class="submit-button" id="submitButton">
+          SUBMIT CONTRIBUTOR APPLICATION
+        </button>
+
+        <div id="formStatus" class="form-status" role="status" aria-live="polite"></div>
+
+      </form>
     </div>
   </section>
 
@@ -457,16 +731,170 @@
     <h2>YOUR NETWORK. YOUR OPPORTUNITIES.</h2>
     <div class="gold-line"></div>
 
-    <p>We're building BREAKMATCH Sports Media from the ground up, and we want knowledgeable, enthusiastic contributors to help shape its future. If you're interested in becoming one of our founding contributors, send Tom an email and introduce yourself at <a href="mailto:tommsansom@gmail.com">tommsansom@gmail.com</a>.</p>
+    <p>We're building BREAKMATCH Sports Media from the ground up, and we want knowledgeable, enthusiastic contributors to help shape its future.</p>
 
-    <p class="disclaimer">Expressions of interest will be reviewed as the founding network develops. Getting in touch does not guarantee paid assignments or immediate work.</p>
+    <p>If you have a question about the application process, contact Tom at <a href="mailto:tommsansom@gmail.com">tommsansom@gmail.com</a>.</p>
+
+    <p class="disclaimer">Applications are reviewed individually. Acceptance into the network does not guarantee paid assignments or immediate work.</p>
   </section>
 
   <footer>
     <div class="footer-logo">BREAKMATCH<span>.</span>SPORTS MEDIA</div>
     <p>THE STORIES BEHIND THE SPORT.</p>
-    <p>© 2026 BREAKMATCH Sports Media. All rights reserved.</p>
+    <p>© 2027 BREAKMATCH Sports Media. All rights reserved.</p>
   </footer>
+
+  <script type="module">
+    import { createClient } from
+      'https://esm.sh/@supabase/supabase-js@2';
+
+    /*
+      BREAKMATCH DEVELOPMENT CONNECTION
+
+      Replace these two values with the DEVELOPMENT
+      Project URL and DEVELOPMENT Publishable Key.
+
+      Never put a service-role or secret key here.
+    */
+
+    const SUPABASE_URL = 'https://smfymoihhxqbacmnfjvc.supabase.co/rest/v1/';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop';
+
+    const form = document.getElementById('contributorApplicationForm');
+    const submitButton = document.getElementById('submitButton');
+    const formStatus = document.getElementById('formStatus');
+
+    const supabase = createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    function commaSeparatedValues(value) {
+      return value
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    function showStatus(message, type) {
+      formStatus.textContent = message;
+      formStatus.className = 'form-status ' + type;
+    }
+
+    form.addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      if (!form.reportValidity()) {
+        return;
+      }
+
+      if (
+        SUPABASE_URL.includes('YOUR_DEVELOPMENT') ||
+        SUPABASE_PUBLISHABLE_KEY.includes('YOUR_DEVELOPMENT')
+      ) {
+        showStatus(
+          'The application form has not yet been connected to the DEVELOPMENT Supabase project.',
+          'error'
+        );
+        return;
+      }
+
+      const formData = new FormData(form);
+
+      const application = {
+        full_name: formData.get('full_name').trim(),
+        email: formData.get('email').trim(),
+        home_city: formData.get('home_city').trim(),
+        home_region: formData.get('home_region').trim(),
+        home_country: formData.get('home_country').trim(),
+
+        role: formData.get('role'),
+
+        sports: commaSeparatedValues(
+          formData.get('sports') || ''
+        ),
+
+        specialisms: commaSeparatedValues(
+          formData.get('specialisms') || ''
+        ),
+
+        bio: formData.get('bio').trim(),
+        experience: formData.get('experience').trim(),
+        qualifications: formData.get('qualifications').trim(),
+
+        languages: commaSeparatedValues(
+          formData.get('languages') || ''
+        ),
+
+        additional_coverage_locations:
+          commaSeparatedValues(
+            formData.get('additional_coverage_locations') || ''
+          ),
+
+        portfolio_links:
+          commaSeparatedValues(
+            formData.get('portfolio_links') || ''
+          ),
+
+        availability: formData.get('availability').trim(),
+
+        terms_accepted:
+          formData.get('terms_accepted') === 'on',
+
+        website: formData.get('website') || ''
+      };
+
+      submitButton.disabled = true;
+      submitButton.textContent = 'SUBMITTING APPLICATION...';
+
+      showStatus(
+        'Please wait while we securely submit your application.',
+        'info'
+      );
+
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          'submit-contributor-application',
+          {
+            body: application
+          }
+        );
+
+        if (error) {
+          throw error;
+        }
+
+        if (!data || !data.success) {
+          throw new Error(
+            data?.error || 'Your application could not be submitted.'
+          );
+        }
+
+        showStatus(
+          'Thank you for applying to join BREAKMATCH. Your application has been received and is awaiting review. Your application reference is ' +
+          data.application_id +
+          '. We will contact you by email.',
+          'success'
+        );
+
+        form.reset();
+
+        submitButton.textContent = 'APPLICATION RECEIVED';
+
+      } catch (error) {
+        console.error('BREAKMATCH application submission error:', error);
+
+        showStatus(
+          error.message ||
+          'We could not submit your application. Please try again later or contact tommsansom@gmail.com.',
+          'error'
+        );
+
+        submitButton.disabled = false;
+        submitButton.textContent = 'SUBMIT CONTRIBUTOR APPLICATION';
+      }
+    });
+  </script>
 
 </body>
 </html>
