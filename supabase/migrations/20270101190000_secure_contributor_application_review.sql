@@ -266,11 +266,18 @@ BEGIN
 END;
 $function$;
 
-DROP TRIGGER IF EXISTS breakmatch_link_approved_contributor
+DROP TRIGGER IF EXISTS breakmatch_link_approved_contributor_insert
+  ON auth.users;
+DROP TRIGGER IF EXISTS breakmatch_link_approved_contributor_email_update
   ON auth.users;
 
-CREATE TRIGGER breakmatch_link_approved_contributor
-AFTER INSERT OR UPDATE OF email ON auth.users
+CREATE TRIGGER breakmatch_link_approved_contributor_insert
+AFTER INSERT ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.breakmatch_link_approved_contributor();
+
+CREATE TRIGGER breakmatch_link_approved_contributor_email_update
+AFTER UPDATE OF email ON auth.users
 FOR EACH ROW
 EXECUTE FUNCTION public.breakmatch_link_approved_contributor();
 
