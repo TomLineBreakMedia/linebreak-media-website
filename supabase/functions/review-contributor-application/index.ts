@@ -58,6 +58,7 @@ async function sendApplicantEmail(
     body: JSON.stringify({
       from,
       to: [email],
+      reply_to: Deno.env.get("BREAKMATCH_ADMIN_EMAIL") || undefined,
       subject,
       html,
       text: textBody,
@@ -231,19 +232,19 @@ export default {
           }
 
           // Notify the applicant after the database transaction succeeds.
-          const { data: application, error: applicationError } =
-            await ctx.supabaseAdmin
-              .from("contributor_applications")
-              .select("full_name, email")
-              .eq("id", result.application_id)
-              .single();
-
-          if (applicationError) throw applicationError;
-
           let emailSent = false;
           let emailWarning: string | null = null;
 
           try {
+            const { data: application, error: applicationError } =
+              await ctx.supabaseAdmin
+                .from("contributor_applications")
+                .select("full_name, email")
+                .eq("id", result.application_id)
+                .single();
+
+            if (applicationError) throw applicationError;
+
             const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\/$/, "");
             const content = applicantEmailContent(action, application.full_name, notes, siteUrl);
             await sendApplicantEmail(application.email, content.subject, content.html, content.text);
