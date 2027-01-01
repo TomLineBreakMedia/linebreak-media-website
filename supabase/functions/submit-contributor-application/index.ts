@@ -76,10 +76,10 @@ function randomToken(): string {
   crypto.getRandomValues(bytes);
   let binary = "";
   bytes.forEach(byte => binary += String.fromCharCode(byte));
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-function applicationOverviewHtml(application: Record<string, any>, reviewUrl: string): string {
+function applicationOverviewHtml(application: Record<string, any>, siteUrl: string, token: string): string {
   const row = (label: string, value: unknown) => `
     <tr>
       <td style="padding:10px 12px;border-bottom:1px solid #e1e7ee;color:#68778a;width:185px;vertical-align:top"><strong>${escapeHtml(label)}</strong></td>
@@ -90,7 +90,7 @@ function applicationOverviewHtml(application: Record<string, any>, reviewUrl: st
     ? application.portfolio_links.map((item: any) => {
         const url = typeof item === "string" ? item : item?.url;
         const label = typeof item === "string" ? item : (item?.label || item?.title || url);
-        if (!url || typeof url !== "string" || !/^https?:\\/\\//i.test(url)) {
+        if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) {
           return escapeHtml(label || "Link");
         }
         return `<a href="${escapeHtml(url)}" style="color:#12365c">${escapeHtml(label || url)}</a>`;
@@ -113,7 +113,7 @@ function applicationOverviewHtml(application: Record<string, any>, reviewUrl: st
     : '<span style="color:#a12c2c;font-weight:bold">Not resolved – approval will be blocked until corrected</span>';
 
   const actionButton = (label: string, action: string, background: string) => `
-    <a href="${reviewUrl}#action=${action}" style="display:inline-block;margin:6px 7px 6px 0;padding:12px 18px;background:${background};color:#fff;text-decoration:none;border-radius:5px;font-weight:bold">${label}</a>`;
+    <a href="${siteUrl}/application-review.html#token=${encodeURIComponent(token)}&action=${action}" style="display:inline-block;margin:6px 7px 6px 0;padding:12px 18px;background:${background};color:#fff;text-decoration:none;border-radius:5px;font-weight:bold">${label}</a>`;
 
   return `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:760px;margin:0 auto;color:#17283d;line-height:1.55">
@@ -160,7 +160,7 @@ async function notifyAdminOfApplication(
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const adminEmail = Deno.env.get("BREAKMATCH_ADMIN_EMAIL");
   const adminUserId = Deno.env.get("BREAKMATCH_ADMIN_USER_ID");
-  const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\\/$/, "");
+  const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\/$/, "");
   const from = Deno.env.get("RESEND_FROM_EMAIL") ||
     "BREAKMATCH Sports Media <applications@send.breakmatch.media>";
 
@@ -183,8 +183,7 @@ async function notifyAdminOfApplication(
 
   if (tokenError) throw tokenError;
 
-  const reviewUrl = `${siteUrl}/application-review.html?ref=${encodeURIComponent(application.id)}`;
-  const html = applicationOverviewHtml(application, reviewUrl);
+  const html = applicationOverviewHtml(application, siteUrl, token);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
