@@ -10,9 +10,9 @@ function normalize(value: string): string {
   return value
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9 ]/g, "")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -235,7 +235,7 @@ async function resolveLocation(
     const results = result.results ?? [];
 
     const requestedCity = normalize(
-      city.replace(/\\bcity\\b/i, "")
+      city.replace(/\bcity\b/i, "")
     );
     const requestedCountry = normalizeCountry(country);
 
@@ -343,14 +343,14 @@ export default {
         const role = clean(body.role, 150);
 
         const mobileInput = clean(body.mobile_number, 40);
-        const mobileNumber = mobileInput.replace(/[\\s()-]/g, "");
+        const mobileNumber = mobileInput.replace(/[\s()-]/g, "");
         const whatsappConsent = body.whatsapp_consent === true;
 
         const emailValid =
-          /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
         const mobileValid =
-          /^\\+[1-9]\\d{7,14}$/.test(mobileNumber);
+          /^\+[1-9]\d{7,14}$/.test(mobileNumber);
 
         if (
           !fullName ||
