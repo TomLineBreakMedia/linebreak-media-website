@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BREAKMATCH | Availability Calendar</title>
+<meta name="description" content="Manage your BREAKMATCH contributor availability.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a33;--blue:#12365c;--gold:#d4a94f;--light:#f2f5f8;--text:#17283d;--muted:#68778a;--border:#e1e7ee;--green:#18794e;--red:#a12c2c;--amber:#946200}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:800;letter-spacing:2px}.brand span{color:var(--gold)}header a{color:white;text-decoration:none;border:1px solid #8191a5;border-radius:6px;padding:9px 13px;font-size:13px}
+main{width:min(1100px,92%);margin:34px auto}.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:1.7px;text-transform:uppercase}h1{color:var(--navy);margin:8px 0;font-size:clamp(27px,4vw,36px)}.intro{color:var(--muted);line-height:1.6;margin:0 0 24px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:20px;box-shadow:0 3px 12px #071a3308}.panel h2{font-size:19px;color:var(--navy);margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:20px}.monthbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0}.monthbar h2{margin:0;font-size:20px}.monthbar button,.btn{border:1px solid #b8c4d1;background:white;color:var(--navy);border-radius:6px;padding:10px 13px;font-weight:bold;cursor:pointer}.btn.primary{background:var(--navy);color:white;border-color:var(--navy)}button:disabled{opacity:.55;cursor:not-allowed}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:var(--muted);font-size:11px;font-weight:bold;padding:8px 0}.day{min-height:76px;border:1px solid var(--border);background:#fff;border-radius:7px;padding:7px 5px;text-align:left;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:6px}.day:hover{border-color:var(--blue)}.day.outside{background:#f7f9fb;color:#aab4c0}.day.selected{outline:2px solid var(--blue);border-color:var(--blue)}.day.today .number{font-weight:800;color:var(--blue)}.number{font-size:13px}.tag{display:block;border-radius:4px;padding:4px 3px;font-size:9px;font-weight:bold;text-align:center;line-height:1.2}.available{background:#e6f4ec;color:#17643e}.unavailable{background:#fceaea;color:#9a2929}.limited{background:#fff3d9;color:#875b00}.weekly{background:#edf2f8;color:#36516f}.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:15px}.legend span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+label{display:block;font-size:13px;font-weight:bold;color:var(--navy);margin:14px 0 6px}select,input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;color:var(--text);background:white}textarea{min-height:80px;resize:vertical}.fieldhelp{font-size:11px;color:var(--muted);line-height:1.5;margin-top:5px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.message{display:none;padding:11px;border-radius:6px;font-size:13px;line-height:1.5;margin-top:13px}.message.success{display:block;background:#e8f5ee;color:var(--green)}.message.error{display:block;background:#fff0f0;color:var(--red)}.weekday-row{display:grid;grid-template-columns:85px 1fr;gap:10px;align-items:center;margin:10px 0}.weekday-row label{margin:0}.notice{padding:14px;background:#f4f7fa;border-radius:7px;color:var(--muted);font-size:12px;line-height:1.55;margin-top:16px}
+#loading{background:white;border:1px solid var(--border);padding:18px;border-radius:8px;color:var(--muted)}footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.day{min-height:62px;padding:5px 3px}.tag{font-size:8px}.panel{padding:16px}header{padding:16px 4%}.brand{font-size:20px}}
+</style></head>
+<body>
+<header><div class="brand">BREAK<span>MATCH</span></div><a href="dashboard.html">← My account</a></header>
+<main>
+<div class="eyebrow">Contributor workspace</div><h1>Availability calendar</h1>
+<p class="intro">Tell publications and organisations when you're available for work. Set a regular weekly pattern, then add exceptions for specific dates.</p>
+<div id="loading">Checking your account and loading your calendar…</div>
+<div id="app" hidden>
+<div class="layout">
+<section class="panel">
+<div class="monthbar"><button id="prevMonth" aria-label="Previous month">←</button><h2 id="monthLabel"></h2><button id="nextMonth" aria-label="Next month">→</button></div>
+<div class="calendar" id="calendar"></div>
+<div class="legend"><span><i class="dot available"></i> Available</span><span><i class="dot unavailable"></i> Unavailable</span><span><i class="dot limited"></i> Limited</span><span><i class="dot weekly"></i> Weekly pattern</span></div>
+<p class="muted">Choose a date to add or change a one-off availability override. A date override takes priority over your weekly pattern.</p>
+</section>
+<aside class="panel">
+<h2 id="selectedHeading">Selected date</h2><p class="muted" id="effectiveText">Select a date on the calendar.</p>
+<label for="dateStatus">Availability for this date</label>
+<select id="dateStatus"><option value="">Use weekly pattern / no override</option><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select>
+<label for="dateNote">Note (optional)</label><textarea id="dateNote" maxlength="300" placeholder="e.g. Available after 2pm, local travel only…"></textarea>
+<div class="fieldhelp">Do not include private contact details. Notes will be used when availability is shared with the booking system.</div>
+<div class="actions"><button class="btn primary" id="saveDate">Save date</button><button class="btn" id="clearDate">Clear override</button></div>
+<div class="message" id="dateMessage" role="status"></div>
+</aside>
+</div>
+<section class="panel">
+<h2>Regular weekly availability</h2>
+<p class="muted">Set your usual pattern. Leave a day as “Not set” if you don't want to publish a regular status for it. Specific dates can always override this pattern.</p>
+<div id="weeklyFields"></div>
+<div class="actions"><button class="btn primary" id="saveWeekly">Save weekly pattern</button></div>
+<div class="message" id="weeklyMessage" role="status"></div>
+</section>
+<div class="notice"><strong>Important:</strong> This is your availability preference calendar, not a confirmed booking calendar. Once BREAKMATCH bookings are introduced, confirmed assignments will be protected against conflicting changes and will take priority over availability settings.</div>
+</div>
+<div id="fatal" class="message error"></div>
+</main><footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
+<script>
+const SUPABASE_URL="https://smfymoihhxqbacmnfjvc.supabase.co";
+const SUPABASE_KEY="sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+let contributor=null, dateRows=[], weeklyRows=[], viewDate=new Date(), selectedDate=null;
+const el=id=>document.getElementById(id);
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function msg(id,text,type){const e=el(id);e.textContent=text;e.className="message "+type;}
+function dateObj(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
+function getEffective(date){const override=dateRows.find(r=>r.availability_date===date);if(override)return {...override,source:"date"};const weekday=dateObj(date).getDay();const rule=weeklyRows.find(r=>r.weekday===weekday);return rule?{...rule,source:"weekly"}:null;}
+function renderCalendar(){
+ const year=viewDate.getFullYear(),month=viewDate.getMonth();
+ el("monthLabel").textContent=viewDate.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ const first=new Date(year,month,1),start=new Date(year,month,1-first.getDay());
+ const today=iso(new Date());let html=days.map(d=>'<div class="weekday">'+d.slice(0,3)+'</div>').join("");
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),effective=getEffective(key);
+  const classes=["day",d.getMonth()!==month?"outside":"",key===selectedDate?"selected":"",key===today?"today":""].filter(Boolean).join(" ");
+  let tag="";
+  if(effective){const label=effective.status==="limited"?"Limited":effective.status==="available"?"Available":"Unavailable";tag='<span class="tag '+effective.status+'">'+label+(effective.source==="weekly"?" · weekly":"")+'</span>';}
+  html+='<button type="button" class="'+classes+'" data-date="'+key+'"><span class="number">'+d.getDate()+'</span>'+tag+'</button>';
+ }
+ el("calendar").innerHTML=html;
+ el("calendar").querySelectorAll("[data-date]").forEach(b=>b.addEventListener("click",()=>selectDate(b.dataset.date)));
+}
+function selectDate(date){
+ selectedDate=date;const d=dateObj(date),override=dateRows.find(r=>r.availability_date===date),effective=getEffective(date);
+ el("selectedHeading").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ el("dateStatus").value=override?.status||"";
+ el("dateNote").value=override?.note||"";
+ el("effectiveText").textContent=override?"A date-specific override is active.":effective?"Using your weekly pattern: "+effective.status+".":"No availability has been set for this date.";
+ el("clearDate").disabled=!override;
+ renderCalendar();
+}
+function renderWeekly(){
+ el("weeklyFields").innerHTML=days.map((day,i)=>{
+  const row=weeklyRows.find(r=>r.weekday===i);
+  return '<div class="weekday-row"><label for="week-'+i+'">'+day+'</label><select id="week-'+i+'"><option value="">Not set</option><option value="available">Available</option><option value="limited">Limited</option><option value="unavailable">Unavailable</option></select></div>';
+ }).join("");
+ days.forEach((_,i)=>{const row=weeklyRows.find(r=>r.weekday===i);el("week-"+i).value=row?.status||"";});
+}
+async function refreshData(){
+ const [dates,rules]=await Promise.all([
+  db.from("contributor_availability_dates").select("id,availability_date,status,note").eq("contributor_id",contributor.id).gte("availability_date",iso(new Date(new Date().getFullYear(),new Date().getMonth()-1,1))).lte("availability_date",iso(new Date(new Date().getFullYear(),new Date().getMonth()+14,0))),
+  db.from("contributor_availability_rules").select("id,weekday,status,note").eq("contributor_id",contributor.id)
+ ]);
+ if(dates.error)throw dates.error;if(rules.error)throw rules.error;
+ dateRows=dates.data||[];weeklyRows=rules.data||[];
+ renderWeekly();renderCalendar();if(selectedDate)selectDate(selectedDate);
+}
+async function start(){
+ try{
+  const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user){location.replace("login.html");return;}
+  const {data:rows,error:profileError}=await db.from("contributors").select("id,full_name").eq("user_id",data.user.id).limit(1);
+  if(profileError)throw profileError;if(!rows?.length)throw new Error("There is no contributor profile linked to this account yet. Complete account linking before managing availability.");
+  contributor=rows[0];await refreshData();el("loading").hidden=true;el("app").hidden=false;selectDate(iso(new Date()));
+ }catch(e){el("loading").hidden=true;el("fatal").textContent=e.message||"We couldn't load your availability calendar.";el("fatal").className="message error";}
+}
+el("prevMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderCalendar();};
+el("nextMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderCalendar();};
+el("saveDate").onclick=async()=>{
+ if(!selectedDate)return;const status=el("dateStatus").value,note=el("dateNote").value.trim(),b=el("saveDate");b.disabled=true;
+ try{
+  if(!status)throw new Error("Choose a status, or use Clear override to remove a date-specific setting.");
+  const {error}=await db.from("contributor_availability_dates").upsert({contributor_id:contributor.id,availability_date:selectedDate,status,note:note||null},{onConflict:"contributor_id,availability_date"});
+  if(error)throw error;await refreshData();msg("dateMessage","Your availability for this date has been saved.","success");
+ }catch(e){msg("dateMessage",e.message,"error");}finally{b.disabled=false;}
+};
+el("clearDate").onclick=async()=>{
+ if(!selectedDate)return;const b=el("clearDate");b.disabled=true;
+ try{const {error}=await db.from("contributor_availability_dates").delete().eq("contributor_id",contributor.id).eq("availability_date",selectedDate);if(error)throw error;await refreshData();msg("dateMessage","The date override has been removed. Your weekly pattern now applies.","success");}
+ catch(e){msg("dateMessage",e.message,"error");}finally{b.disabled=false;}
+};
+el("saveWeekly").onclick=async()=>{
+ const b=el("saveWeekly");b.disabled=true;
+ try{
+  for(let i=0;i<7;i++){
+   const status=el("week-"+i).value;
+   const existing=weeklyRows.find(r=>r.weekday===i);
+   if(status){const {error}=await db.from("contributor_availability_rules").upsert({contributor_id:contributor.id,weekday:i,status},{onConflict:"contributor_id,weekday"});if(error)throw error;}
+   else if(existing){const {error}=await db.from("contributor_availability_rules").delete().eq("id",existing.id).eq("contributor_id",contributor.id);if(error)throw error;}
+  }
+  await refreshData();msg("weeklyMessage","Your regular weekly availability has been saved.","success");
+ }catch(e){msg("weeklyMessage",e.message,"error");}finally{b.disabled=false;}
+};
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session)location.replace("login.html");});
+start();
+</script></body></html>
