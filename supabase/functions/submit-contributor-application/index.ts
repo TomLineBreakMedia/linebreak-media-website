@@ -44,6 +44,168 @@ function stringArray(value: unknown): string[] {
     .slice(0, 30);
 }
 
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function displayList(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item)).filter(Boolean).join(", ") || "Not provided";
+  }
+  return "Not provided";
+}
+
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+function applicationOverviewHtml(application: Record<string, any>, reviewUrl: string): string {
+  const row = (label: string, value: unknown) => `
+    <tr>
+      <td style="padding:10px 12px;border-bottom:1px solid #e1e7ee;color:#68778a;width:185px;vertical-align:top"><strong>${escapeHtml(label)}</strong></td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e1e7ee;color:#17283d;white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(value || "Not provided")}</td>
+    </tr>`;
+
+  const portfolio = Array.isArray(application.portfolio_links)
+    ? application.portfolio_links.map((item: any) => {
+        const url = typeof item === "string" ? item : item?.url;
+        const label = typeof item === "string" ? item : (item?.label || item?.title || url);
+        if (!url || typeof url !== "string" || !/^https?:\\/\\//i.test(url)) {
+          return escapeHtml(label || "Link");
+        }
+        return `<a href="${escapeHtml(url)}" style="color:#12365c">${escapeHtml(label || url)}</a>`;
+      }).join("<br>") || "Not provided"
+    : "Not provided";
+
+  const coverage = Array.isArray(application.additional_coverage_locations)
+    ? application.additional_coverage_locations.map((item: any) => {
+        if (typeof item === "string") return item;
+        return [item?.city, item?.region, item?.country].filter(Boolean).join(", ");
+      }).filter(Boolean).join("<br>") || "None listed"
+    : "None listed";
+
+  const safeCoverage = coverage.includes("<br>")
+    ? coverage.split("<br>").map((part: string) => escapeHtml(part)).join("<br>")
+    : escapeHtml(coverage);
+
+  const locationStatus = application.location_resolution_status === "resolved"
+    ? '<span style="color:#18794e;font-weight:bold">Resolved – ready for map approval</span>'
+    : '<span style="color:#a12c2c;font-weight:bold">Not resolved – approval will be blocked until corrected</span>';
+
+  const actionButton = (label: string, action: string, background: string) => `
+    <a href="${reviewUrl}#action=${action}" style="display:inline-block;margin:6px 7px 6px 0;padding:12px 18px;background:${background};color:#fff;text-decoration:none;border-radius:5px;font-weight:bold">${label}</a>`;
+
+  return `
+    <div style="font-family:Arial,Helvetica,sans-serif;max-width:760px;margin:0 auto;color:#17283d;line-height:1.55">
+      <div style="background:#071a33;padding:22px 26px;color:#fff;font-size:23px;font-weight:bold;letter-spacing:1px">BREAK<span style="color:#d4a94f">MATCH</span></div>
+      <div style="padding:25px 22px">
+        <p style="color:#d4a94f;font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:12px">Contributor application · New submission</p>
+        <h1 style="color:#071a33;font-size:25px;margin:5px 0 12px">${escapeHtml(application.full_name)}</h1>
+        <p>A new journalist / contributor application is ready for your review.</p>
+        <h2 style="color:#071a33;font-size:17px;margin:24px 0 8px">Application overview</h2>
+        <table role="presentation" style="width:100%;border-collapse:collapse;border:1px solid #e1e7ee">
+          ${row("Email address", application.email)}
+          ${row("Mobile number", application.mobile_number)}
+          ${row("WhatsApp consent", application.whatsapp_consent ? "Yes – applicant opted in" : "No – not opted in")}
+          ${row("Home location", [application.home_city, application.home_region, application.home_country].filter(Boolean).join(", "))}
+          ${row("Location resolution", application.location_resolution_status === "resolved" ? "Resolved" : "Failed / requires review")}
+          ${row("Professional role", application.role)}
+          ${row("Sports", displayList(application.sports))}
+          ${row("Specialisms", displayList(application.specialisms))}
+          ${row("Biography", application.bio)}
+          ${row("Experience", application.experience)}
+          ${row("Qualifications", application.qualifications)}
+          ${row("Languages", displayList(application.languages))}
+          <tr><td style="padding:10px 12px;border-bottom:1px solid #e1e7ee;color:#68778a;vertical-align:top"><strong>Portfolio links</strong></td><td style="padding:10px 12px;border-bottom:1px solid #e1e7ee">${portfolio}</td></tr>
+          <tr><td style="padding:10px 12px;border-bottom:1px solid #e1e7ee;color:#68778a;vertical-align:top"><strong>Additional coverage</strong></td><td style="padding:10px 12px;border-bottom:1px solid #e1e7ee">${safeCoverage}</td></tr>
+          ${row("Availability", application.availability)}
+          ${row("Terms accepted", application.terms_accepted ? "Yes" : "No")}
+          ${row("Submitted", new Date(application.created_at).toUTCString())}
+        </table>
+        <div style="margin:18px 0;padding:13px 15px;background:#f2f5f8;border-left:4px solid #d4a94f">${locationStatus}</div>
+        <h2 style="color:#071a33;font-size:17px;margin:25px 0 8px">Review this application</h2>
+        <p>Choose an action below. The link opens a secure review page and asks you to confirm before making any changes. Opening the email link alone does not approve or reject the application.</p>
+        ${actionButton("Approve application", "approve", "#18794e")}
+        ${actionButton("Request more information", "request_info", "#12365c")}
+        ${actionButton("Reject application", "reject", "#a12c2c")}
+        <p style="font-size:12px;color:#68778a;margin-top:22px">These secure review links expire after 7 days and can only be used once. If you did not expect this email, you can ignore it.</p>
+      </div>
+    </div>`;
+}
+
+async function notifyAdminOfApplication(
+  application: Record<string, any>,
+  admin: any
+): Promise<void> {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
+  const adminEmail = Deno.env.get("BREAKMATCH_ADMIN_EMAIL");
+  const adminUserId = Deno.env.get("BREAKMATCH_ADMIN_USER_ID");
+  const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\\/$/, "");
+  const from = Deno.env.get("RESEND_FROM_EMAIL") ||
+    "BREAKMATCH Sports Media <applications@send.breakmatch.media>";
+
+  if (!apiKey || !adminEmail || !adminUserId) {
+    throw new Error("Missing RESEND_API_KEY, BREAKMATCH_ADMIN_EMAIL or BREAKMATCH_ADMIN_USER_ID secret");
+  }
+
+  const token = randomToken();
+  const tokenHash = await hashToken(token);
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  const { error: tokenError } = await admin
+    .from("contributor_application_review_tokens")
+    .insert({
+      application_id: application.id,
+      admin_user_id: adminUserId,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+    });
+
+  if (tokenError) throw tokenError;
+
+  const reviewUrl = `${siteUrl}/application-review.html?ref=${encodeURIComponent(application.id)}`;
+  const html = applicationOverviewHtml(application, reviewUrl);
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [adminEmail],
+      subject: `New BREAKMATCH contributor application – ${application.full_name}`,
+      html,
+      text: `New contributor application: ${application.full_name}. Review it in the BREAKMATCH admin review page.`,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error("Resend delivery failed: " + detail);
+  }
+}
+
 async function resolveLocation(
   city: string,
   region: string,
@@ -318,6 +480,38 @@ export default {
           "Contributor application saved:",
           saved.id
         );
+
+        // Email notification is deliberately non-blocking: a mail outage must
+        // never discard a valid application submission.
+        try {
+          const { data: fullApplication, error: fullApplicationError } =
+            await ctx.supabaseAdmin
+              .from("contributor_applications")
+              .select("*")
+              .eq("id", saved.id)
+              .single();
+
+          if (fullApplicationError) throw fullApplicationError;
+
+          await notifyAdminOfApplication(fullApplication, ctx.supabaseAdmin);
+
+          await ctx.supabaseAdmin
+            .from("contributor_applications")
+            .update({
+              admin_notification_sent_at: new Date().toISOString(),
+              admin_notification_error: null,
+            })
+            .eq("id", saved.id);
+        } catch (notificationError) {
+          console.error("Application saved but admin notification failed:", notificationError);
+
+          await ctx.supabaseAdmin
+            .from("contributor_applications")
+            .update({
+              admin_notification_error: String(notificationError).slice(0, 1000),
+            })
+            .eq("id", saved.id);
+        }
 
         return Response.json({
           success: true,
