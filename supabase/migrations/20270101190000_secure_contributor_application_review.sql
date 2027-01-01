@@ -132,7 +132,6 @@ BEGIN
 
       INSERT INTO public.contributors (
         user_id,
-        email,
         specialisms,
         languages,
         experience,
@@ -151,7 +150,6 @@ BEGIN
       )
       VALUES (
         v_matching_user_id,
-        lower(v_application.email),
         COALESCE(v_application.specialisms, ARRAY[]::text[]),
         COALESCE(v_application.languages, ARRAY[]::text[]),
         v_application.experience,
