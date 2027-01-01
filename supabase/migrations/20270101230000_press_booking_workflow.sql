@@ -197,6 +197,16 @@ BEGIN
   END IF;
 
   IF EXISTS (
+    SELECT 1 FROM public.booking_requests b
+    WHERE b.contributor_id = p_contributor_id
+      AND b.status = 'accepted'
+      AND daterange(b.start_date, b.end_date, '[]')
+          && daterange(p_start_date, p_end_date, '[]')
+  ) THEN
+    RAISE EXCEPTION 'The contributor already has a confirmed booking on one or more of these dates';
+  END IF;
+
+  IF EXISTS (
     SELECT 1
     FROM generate_series(p_start_date, p_end_date, interval '1 day') AS d(day)
     LEFT JOIN public.contributor_availability_dates ad
