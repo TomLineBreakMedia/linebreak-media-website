@@ -407,3 +407,73 @@ COMMENT ON TABLE public.booking_requests IS
   'Private BREAKMATCH Press booking requests and confirmed assignments.';
 COMMENT ON TABLE public.booking_request_events IS
   'Append-only history of booking request and assignment status changes.';
+
+
+-- Confirmed bookings are protected from subsequent availability edits.
+-- The trigger runs with a fixed search path and checks the private booking table.
+CREATE OR REPLACE FUNCTION public.prevent_confirmed_booking_availability_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_contributor_id uuid;
+  v_date date;
+  v_weekday smallint;
+BEGIN
+  IF TG_TABLE_NAME = 'contributor_availability_dates' THEN
+    IF TG_OP = 'DELETE' THEN
+      v_contributor_id := OLD.contributor_id;
+      v_date := OLD.availability_date;
+    ELSE
+      v_contributor_id := NEW.contributor_id;
+      v_date := NEW.availability_date;
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.booking_requests b
+      WHERE b.contributor_id = v_contributor_id
+        AND b.status = 'accepted'
+        AND v_date BETWEEN b.start_date AND b.end_date
+    ) THEN
+      RAISE EXCEPTION 'This date is protected by a confirmed BREAKMATCH booking';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+  END IF;
+
+  -- Weekly rules are protected if an accepted booking falls on that weekday.
+  IF TG_OP = 'DELETE' THEN
+    v_contributor_id := OLD.contributor_id;
+    v_weekday := OLD.weekday;
+  ELSE
+    v_contributor_id := NEW.contributor_id;
+    v_weekday := NEW.weekday;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.booking_requests b
+    CROSS JOIN LATERAL generate_series(b.start_date, b.end_date, interval '1 day') AS d(day)
+    WHERE b.contributor_id = v_contributor_id
+      AND b.status = 'accepted'
+      AND extract(dow FROM d.day)::smallint = v_weekday
+  ) THEN
+    RAISE EXCEPTION 'This weekly setting affects a confirmed BREAKMATCH booking and cannot be changed yet';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prevent_confirmed_booking_availability_change()
+  FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER protect_booked_availability_dates
+BEFORE INSERT OR UPDATE OR DELETE ON public.contributor_availability_dates
+FOR EACH ROW EXECUTE FUNCTION public.prevent_confirmed_booking_availability_change();
+
+CREATE TRIGGER protect_booked_availability_rules
+BEFORE INSERT OR UPDATE OR DELETE ON public.contributor_availability_rules
+FOR EACH ROW EXECUTE FUNCTION public.prevent_confirmed_booking_availability_change();
