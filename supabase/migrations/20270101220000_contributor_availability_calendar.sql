@@ -5,7 +5,7 @@
 
 CREATE TABLE IF NOT EXISTS public.contributor_availability_rules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  contributor_id uuid NOT NULL REFERENCES public.contributors(id) ON DELETE CASCADE,
+  contributor_id uuid NOT NULL REFERENCES public.contributors(id),
   weekday smallint NOT NULL CHECK (weekday BETWEEN 0 AND 6),
   status text NOT NULL CHECK (status IN ('available','unavailable','limited')),
   note text,
@@ -33,8 +33,6 @@ CREATE INDEX IF NOT EXISTS contributor_availability_rules_lookup
 ALTER TABLE public.contributor_availability_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contributor_availability_dates ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.contributor_availability_rules FROM anon, authenticated;
-REVOKE ALL ON public.contributor_availability_dates FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.contributor_availability_rules TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.contributor_availability_dates TO authenticated;
 
@@ -43,7 +41,7 @@ ON public.contributor_availability_rules
 FOR ALL TO authenticated
 USING (EXISTS (
   SELECT 1 FROM public.contributors c
-  WHERE c.id = contributor_id AND c.user_id = (SELECT auth.uid())
+  WHERE c.id = public.contributor_availability_rules.contributor_id AND c.user_id = (SELECT auth.uid())
 ))
 WITH CHECK (EXISTS (
   SELECT 1 FROM public.contributors c
