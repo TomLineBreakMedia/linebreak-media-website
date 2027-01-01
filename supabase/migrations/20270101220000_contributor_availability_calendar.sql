@@ -1,5 +1,6 @@
 -- BREAKMATCH DEVELOPMENT ONLY
 -- Contributor calendar availability: recurring weekly defaults and date overrides.
+-- Safe first application: creates new objects only; does not drop existing objects.
 -- Private to the linked contributor account. No public availability exposure yet.
 
 CREATE TABLE IF NOT EXISTS public.contributor_availability_rules (
@@ -37,7 +38,6 @@ REVOKE ALL ON public.contributor_availability_dates FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.contributor_availability_rules TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.contributor_availability_dates TO authenticated;
 
-DROP POLICY IF EXISTS "Contributors manage own weekly availability" ON public.contributor_availability_rules;
 CREATE POLICY "Contributors manage own weekly availability"
 ON public.contributor_availability_rules
 FOR ALL TO authenticated
@@ -50,7 +50,6 @@ WITH CHECK (EXISTS (
   WHERE c.id = contributor_id AND c.user_id = (SELECT auth.uid())
 ));
 
-DROP POLICY IF EXISTS "Contributors manage own date availability" ON public.contributor_availability_dates;
 CREATE POLICY "Contributors manage own date availability"
 ON public.contributor_availability_dates
 FOR ALL TO authenticated
@@ -63,12 +62,10 @@ WITH CHECK (EXISTS (
   WHERE c.id = contributor_id AND c.user_id = (SELECT auth.uid())
 ));
 
-DROP TRIGGER IF EXISTS contributor_availability_rules_updated_at ON public.contributor_availability_rules;
 CREATE TRIGGER contributor_availability_rules_updated_at
 BEFORE UPDATE ON public.contributor_availability_rules
 FOR EACH ROW EXECUTE FUNCTION public.breakmatch_set_updated_at();
 
-DROP TRIGGER IF EXISTS contributor_availability_dates_updated_at ON public.contributor_availability_dates;
 CREATE TRIGGER contributor_availability_dates_updated_at
 BEFORE UPDATE ON public.contributor_availability_dates
 FOR EACH ROW EXECUTE FUNCTION public.breakmatch_set_updated_at();
