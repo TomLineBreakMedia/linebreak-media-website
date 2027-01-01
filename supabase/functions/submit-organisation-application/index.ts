@@ -49,7 +49,7 @@ export default { fetch: withSupabase({auth:"publishable"},async(req,ctx)=>{
   try{
     const auth=req.headers.get("Authorization")||"";
     if(!auth.startsWith("Bearer ")) return json({error:"Please sign in before submitting an organisation application."},401);
-    const verify=await fetch((Deno.env.get("SUPABASE_URL")||"")+"/auth/v1/user",{headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")||"",Authorization:auth}});
+    const verify=await fetch("https://smfymoihhxqbacmnfjvc.supabase.co/auth/v1/user",{headers:{apikey:req.headers.get("apikey")||"",Authorization:auth}});
     if(!verify.ok) return json({error:"Your sign-in session has expired. Please sign in again."},401);
     const user=await verify.json();
     if(!user?.id||!user?.email) return json({error:"A verified BREAKMATCH account is required."},401);
