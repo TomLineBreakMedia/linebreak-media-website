@@ -106,6 +106,21 @@ CREATE TRIGGER booking_requests_updated_at
 BEFORE UPDATE ON public.booking_requests
 FOR EACH ROW EXECUTE FUNCTION public.breakmatch_set_updated_at();
 
+
+-- A contributor can see the organisation name and type on their own booking.
+CREATE POLICY "Contributors can view organisations on their bookings"
+ON public.organisations
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.booking_requests b
+    JOIN public.contributors c ON c.id = b.contributor_id
+    WHERE b.organisation_id = organisations.id
+      AND c.user_id = (SELECT auth.uid())
+  )
+);
+
 -- Organisations can submit requests only when verified and when the caller
 -- is an active owner, admin, or booker in that organisation.
 CREATE OR REPLACE FUNCTION public.create_press_booking_request(
@@ -423,19 +438,20 @@ DECLARE
   v_weekday smallint;
 BEGIN
   IF TG_TABLE_NAME = 'contributor_availability_dates' THEN
-    IF TG_OP = 'DELETE' THEN
-      v_contributor_id := OLD.contributor_id;
-      v_date := OLD.availability_date;
-    ELSE
-      v_contributor_id := NEW.contributor_id;
-      v_date := NEW.availability_date;
+    IF TG_OP IN ('DELETE','UPDATE') AND EXISTS (
+      SELECT 1 FROM public.booking_requests b
+      WHERE b.contributor_id = OLD.contributor_id
+        AND b.status = 'accepted'
+        AND OLD.availability_date BETWEEN b.start_date AND b.end_date
+    ) THEN
+      RAISE EXCEPTION 'This date is protected by a confirmed BREAKMATCH booking';
     END IF;
 
-    IF EXISTS (
+    IF TG_OP IN ('INSERT','UPDATE') AND EXISTS (
       SELECT 1 FROM public.booking_requests b
-      WHERE b.contributor_id = v_contributor_id
+      WHERE b.contributor_id = NEW.contributor_id
         AND b.status = 'accepted'
-        AND v_date BETWEEN b.start_date AND b.end_date
+        AND NEW.availability_date BETWEEN b.start_date AND b.end_date
     ) THEN
       RAISE EXCEPTION 'This date is protected by a confirmed BREAKMATCH booking';
     END IF;
@@ -444,21 +460,24 @@ BEGIN
   END IF;
 
   -- Weekly rules are protected if an accepted booking falls on that weekday.
-  IF TG_OP = 'DELETE' THEN
-    v_contributor_id := OLD.contributor_id;
-    v_weekday := OLD.weekday;
-  ELSE
-    v_contributor_id := NEW.contributor_id;
-    v_weekday := NEW.weekday;
-  END IF;
-
-  IF EXISTS (
+  IF TG_OP IN ('DELETE','UPDATE') AND EXISTS (
     SELECT 1
     FROM public.booking_requests b
     CROSS JOIN LATERAL generate_series(b.start_date, b.end_date, interval '1 day') AS d(day)
-    WHERE b.contributor_id = v_contributor_id
+    WHERE b.contributor_id = OLD.contributor_id
       AND b.status = 'accepted'
-      AND extract(dow FROM d.day)::smallint = v_weekday
+      AND extract(dow FROM d.day)::smallint = OLD.weekday
+  ) THEN
+    RAISE EXCEPTION 'This weekly setting affects a confirmed BREAKMATCH booking and cannot be changed yet';
+  END IF;
+
+  IF TG_OP IN ('INSERT','UPDATE') AND EXISTS (
+    SELECT 1
+    FROM public.booking_requests b
+    CROSS JOIN LATERAL generate_series(b.start_date, b.end_date, interval '1 day') AS d(day)
+    WHERE b.contributor_id = NEW.contributor_id
+      AND b.status = 'accepted'
+      AND extract(dow FROM d.day)::smallint = NEW.weekday
   ) THEN
     RAISE EXCEPTION 'This weekly setting affects a confirmed BREAKMATCH booking and cannot be changed yet';
   END IF;
