@@ -194,6 +194,8 @@ async function initialise() {
           });
           if (error) throw error;
           window.history.replaceState({}, document.title, window.location.pathname);
+        } else {
+          throw new Error("This page was not opened with a valid verification or recovery link. Please use the newest email sent by BREAKMATCH.");
         }
       }
     }
@@ -202,12 +204,7 @@ async function initialise() {
     if (error) throw error;
 
     if (!data.session) {
-      showSection("loading");
-      showMessage(
-        "We couldn't establish a session from this link. Please return to the login page and request a fresh verification email.",
-        "error"
-      );
-      return;
+      throw new Error("The verification link was processed, but no account session was established. Please request a fresh verification email.");
     }
 
     if (sessionStorage.getItem("breakmatch_recovery") === "true") {
