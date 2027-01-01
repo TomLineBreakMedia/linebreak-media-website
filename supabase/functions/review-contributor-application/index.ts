@@ -145,10 +145,11 @@ export default {
 
       try {
         const url = new URL(req.url);
+        const requestBody = req.method === "POST" ? await req.json() : {};
         const token = clean(
           req.method === "GET"
             ? url.searchParams.get("token")
-            : (await req.json()).token,
+            : requestBody.token,
           200
         );
 
@@ -206,9 +207,8 @@ export default {
         }
 
         if (req.method === "POST") {
-          const body = await req.json();
-          const action = clean(body.action, 30);
-          const notes = clean(body.notes, 4000);
+          const action = clean(requestBody.action, 30);
+          const notes = clean(requestBody.notes, 4000);
 
           if (!["approve", "reject", "request_info"].includes(action)) {
             return json({ error: "Please choose a valid review action." }, 400);
