@@ -122,6 +122,7 @@ BEGIN
       SELECT id INTO v_matching_user_id
         FROM auth.users
        WHERE lower(email) = lower(v_application.email)
+         AND email_confirmed_at IS NOT NULL
        LIMIT 1;
 
       IF v_matching_user_id IS NOT NULL AND EXISTS (
@@ -238,7 +239,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN 
-  IF NEW.email IS NULL THEN
+  IF NEW.email IS NULL OR NEW.email_confirmed_at IS NULL THEN
     RETURN NEW;
   END IF;
 
@@ -277,7 +278,7 @@ FOR EACH ROW
 EXECUTE FUNCTION public.breakmatch_link_approved_contributor();
 
 CREATE TRIGGER breakmatch_link_approved_contributor_email_update
-AFTER UPDATE OF email ON auth.users
+AFTER UPDATE OF email, email_confirmed_at ON auth.users
 FOR EACH ROW
 EXECUTE FUNCTION public.breakmatch_link_approved_contributor();
 
