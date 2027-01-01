@@ -12,7 +12,7 @@ header{background:var(--navy);color:white;padding:18px 6%;display:flex;justify-c
 main{width:min(1100px,92%);margin:34px auto}.eyebrow{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:1.7px;text-transform:uppercase}h1{color:var(--navy);margin:8px 0;font-size:clamp(27px,4vw,36px)}.intro{color:var(--muted);line-height:1.6;margin:0 0 24px}
 .panel{background:white;border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:20px;box-shadow:0 3px 12px #071a3308}.panel h2{font-size:19px;color:var(--navy);margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:20px}.monthbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0}.monthbar h2{margin:0;font-size:20px}.monthbar button,.btn{border:1px solid #b8c4d1;background:white;color:var(--navy);border-radius:6px;padding:10px 13px;font-weight:bold;cursor:pointer}.btn.primary{background:var(--navy);color:white;border-color:var(--navy)}button:disabled{opacity:.55;cursor:not-allowed}
-.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:var(--muted);font-size:11px;font-weight:bold;padding:8px 0}.day{min-height:76px;border:1px solid var(--border);background:#fff;border-radius:7px;padding:7px 5px;text-align:left;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:6px}.day:hover{border-color:var(--blue)}.day.outside{background:#f7f9fb;color:#aab4c0}.day.selected{outline:2px solid var(--blue);border-color:var(--blue)}.day.today .number{font-weight:800;color:var(--blue)}.number{font-size:13px}.tag{display:block;border-radius:4px;padding:4px 3px;font-size:9px;font-weight:bold;text-align:center;line-height:1.2}.available{background:#e6f4ec;color:#17643e}.unavailable{background:#fceaea;color:#9a2929}.limited{background:#fff3d9;color:#875b00}.weekly{background:#edf2f8;color:#36516f}.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:15px}.legend span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:var(--muted);font-size:11px;font-weight:bold;padding:8px 0}.day{min-height:76px;border:1px solid var(--border);background:#fff;border-radius:7px;padding:7px 5px;text-align:left;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:6px}.day:hover{border-color:var(--blue)}.day.outside{background:#f7f9fb;color:#aab4c0}.day.selected{outline:2px solid var(--blue);border-color:var(--blue)}.day.today .number{font-weight:800;color:var(--blue)}.day.booked{border-color:#b58b35;background:#fffaf0}.booked-tag{background:#f4e7c7;color:#654900}.number{font-size:13px}.tag{display:block;border-radius:4px;padding:4px 3px;font-size:9px;font-weight:bold;text-align:center;line-height:1.2}.available{background:#e6f4ec;color:#17643e}.unavailable{background:#fceaea;color:#9a2929}.limited{background:#fff3d9;color:#875b00}.weekly{background:#edf2f8;color:#36516f}.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:15px}.legend span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 label{display:block;font-size:13px;font-weight:bold;color:var(--navy);margin:14px 0 6px}select,input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;color:var(--text);background:white}textarea{min-height:80px;resize:vertical}.fieldhelp{font-size:11px;color:var(--muted);line-height:1.5;margin-top:5px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.message{display:none;padding:11px;border-radius:6px;font-size:13px;line-height:1.5;margin-top:13px}.message.success{display:block;background:#e8f5ee;color:var(--green)}.message.error{display:block;background:#fff0f0;color:var(--red)}.weekday-row{display:grid;grid-template-columns:85px 1fr;gap:10px;align-items:center;margin:10px 0}.weekday-row label{margin:0}.notice{padding:14px;background:#f4f7fa;border-radius:7px;color:var(--muted);font-size:12px;line-height:1.55;margin-top:16px}
 #loading{background:white;border:1px solid var(--border);padding:18px;border-radius:8px;color:var(--muted)}footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.day{min-height:62px;padding:5px 3px}.tag{font-size:8px}.panel{padding:16px}header{padding:16px 4%}.brand{font-size:20px}}
@@ -48,7 +48,7 @@ label{display:block;font-size:13px;font-weight:bold;color:var(--navy);margin:14p
 <div class="actions"><button class="btn primary" id="saveWeekly">Save weekly pattern</button></div>
 <div class="message" id="weeklyMessage" role="status"></div>
 </section>
-<div class="notice"><strong>Important:</strong> This is your availability preference calendar, not a confirmed booking calendar. Once BREAKMATCH bookings are introduced, confirmed assignments will be protected against conflicting changes and will take priority over availability settings.</div>
+<div class="notice"><strong>Important:</strong> Confirmed bookings appear as protected dates. You cannot change date overrides or weekly settings that affect a confirmed assignment. Contact BREAKMATCH if an agreed booking needs to be amended or cancelled.</div>
 </div>
 <div id="fatal" class="message error"></div>
 </main><footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
@@ -57,51 +57,56 @@ const SUPABASE_URL="https://smfymoihhxqbacmnfjvc.supabase.co";
 const SUPABASE_KEY="sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-let contributor=null, dateRows=[], weeklyRows=[], viewDate=new Date(), selectedDate=null;
+let contributor=null, dateRows=[], weeklyRows=[], bookingRows=[], viewDate=new Date(), selectedDate=null;
 const el=id=>document.getElementById(id);
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function msg(id,text,type){const e=el(id);e.textContent=text;e.className="message "+type;}
 function dateObj(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
-function getEffective(date){const override=dateRows.find(r=>r.availability_date===date);if(override)return {...override,source:"date"};const weekday=dateObj(date).getDay();const rule=weeklyRows.find(r=>r.weekday===weekday);return rule?{...rule,source:"weekly"}:null;}
+function getEffective(date){const override=dateRows.find(r=>r.availability_date===date);if(override)return {...override,source:"date"};const weekday=dateObj(date).getDay();const rule=weeklyRows.find(r=>r.weekday===weekday);return rule?{...rule,source:"weekly"}:null;}\nfunction getBooking(date){return bookingRows.find(b=>b.start_date<=date&&b.end_date>=date)||null;}\nfunction isWeekdayProtected(weekday){return bookingRows.some(b=>{let d=dateObj(b.start_date),end=dateObj(b.end_date);while(d<=end){if(d.getDay()===weekday)return true;d.setDate(d.getDate()+1);}return false;});}
 function renderCalendar(){
  const year=viewDate.getFullYear(),month=viewDate.getMonth();
  el("monthLabel").textContent=viewDate.toLocaleDateString(undefined,{month:"long",year:"numeric"});
  const first=new Date(year,month,1),start=new Date(year,month,1-first.getDay());
  const today=iso(new Date());let html=days.map(d=>'<div class="weekday">'+d.slice(0,3)+'</div>').join("");
  for(let i=0;i<42;i++){
-  const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),effective=getEffective(key);
-  const classes=["day",d.getMonth()!==month?"outside":"",key===selectedDate?"selected":"",key===today?"today":""].filter(Boolean).join(" ");
+  const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),effective=getEffective(key),booking=getBooking(key);
+  const classes=["day",d.getMonth()!==month?"outside":"",key===selectedDate?"selected":"",key===today?"today":"",booking?"booked":""].filter(Boolean).join(" ");
   let tag="";
-  if(effective){const label=effective.status==="limited"?"Limited":effective.status==="available"?"Available":"Unavailable";tag='<span class="tag '+effective.status+'">'+label+(effective.source==="weekly"?" · weekly":"")+'</span>';}
+  if(booking){tag='<span class="tag booked-tag" title="'+safe(booking.assignment_title)+'">Confirmed booking</span>';}
+  else if(effective){const label=effective.status==="limited"?"Limited":effective.status==="available"?"Available":"Unavailable";tag='<span class="tag '+effective.status+'">'+label+(effective.source==="weekly"?" · weekly":"")+'</span>';}
   html+='<button type="button" class="'+classes+'" data-date="'+key+'"><span class="number">'+d.getDate()+'</span>'+tag+'</button>';
  }
  el("calendar").innerHTML=html;
  el("calendar").querySelectorAll("[data-date]").forEach(b=>b.addEventListener("click",()=>selectDate(b.dataset.date)));
 }
 function selectDate(date){
- selectedDate=date;const d=dateObj(date),override=dateRows.find(r=>r.availability_date===date),effective=getEffective(date);
+ selectedDate=date;const d=dateObj(date),override=dateRows.find(r=>r.availability_date===date),effective=getEffective(date),booking=getBooking(date);
  el("selectedHeading").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  el("dateStatus").value=override?.status||"";
  el("dateNote").value=override?.note||"";
- el("effectiveText").textContent=override?"A date-specific override is active.":effective?"Using your weekly pattern: "+effective.status+".":"No availability has been set for this date.";
- el("clearDate").disabled=!override;
+ el("dateStatus").disabled=!!booking;
+ el("dateNote").disabled=!!booking;
+ el("saveDate").disabled=!!booking;
+ el("clearDate").disabled=!!booking||!override;
+ el("effectiveText").textContent=booking?"Protected by confirmed booking: "+booking.assignment_title+". Contact BREAKMATCH if this assignment needs changing.":override?"A date-specific override is active.":effective?"Using your weekly pattern: "+effective.status+".":"No availability has been set for this date.";
  renderCalendar();
 }
 function renderWeekly(){
  el("weeklyFields").innerHTML=days.map((day,i)=>{
-  const row=weeklyRows.find(r=>r.weekday===i);
-  return '<div class="weekday-row"><label for="week-'+i+'">'+day+'</label><select id="week-'+i+'"><option value="">Not set</option><option value="available">Available</option><option value="limited">Limited</option><option value="unavailable">Unavailable</option></select></div>';
+  const row=weeklyRows.find(r=>r.weekday===i),protectedDay=isWeekdayProtected(i);
+  return '<div class="weekday-row"><label for="week-'+i+'">'+day+(protectedDay?' · booked':'')+'</label><select id="week-'+i+'" '+(protectedDay?'disabled':'')+'><option value="">Not set</option><option value="available">Available</option><option value="limited">Limited</option><option value="unavailable">Unavailable</option></select></div>';
  }).join("");
  days.forEach((_,i)=>{const row=weeklyRows.find(r=>r.weekday===i);el("week-"+i).value=row?.status||"";});
 }
 async function refreshData(){
- const [dates,rules]=await Promise.all([
+ const [dates,rules,bookings]=await Promise.all([
   db.from("contributor_availability_dates").select("id,availability_date,status,note").eq("contributor_id",contributor.id).gte("availability_date",iso(new Date(new Date().getFullYear(),new Date().getMonth()-1,1))).lte("availability_date",iso(new Date(new Date().getFullYear(),new Date().getMonth()+14,0))),
-  db.from("contributor_availability_rules").select("id,weekday,status,note").eq("contributor_id",contributor.id)
+  db.from("contributor_availability_rules").select("id,weekday,status,note").eq("contributor_id",contributor.id),
+  db.from("booking_requests").select("id,assignment_title,start_date,end_date,status").eq("contributor_id",contributor.id).eq("status","accepted")
  ]);
- if(dates.error)throw dates.error;if(rules.error)throw rules.error;
- dateRows=dates.data||[];weeklyRows=rules.data||[];
+ if(dates.error)throw dates.error;if(rules.error)throw rules.error;if(bookings.error)throw bookings.error;
+ dateRows=dates.data||[];weeklyRows=rules.data||[];bookingRows=bookings.data||[];
  renderWeekly();renderCalendar();if(selectedDate)selectDate(selectedDate);
 }
 async function start(){
