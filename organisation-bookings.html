@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BREAKMATCH | Organisation Bookings</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a33;--blue:#12365c;--gold:#d4a94f;--light:#f2f5f8;--text:#17283d;--muted:#68778a;--border:#e1e7ee;--green:#18794e;--red:#a12c2c}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}header{background:var(--navy);color:white;padding:19px 6%;display:flex;justify-content:space-between;align-items:center;gap:15px}.brand{font-size:24px;font-weight:800;letter-spacing:2px}.brand span{color:var(--gold)}header a{color:white}button{font:inherit;cursor:pointer}main{width:min(1050px,92%);margin:38px auto 60px}h1,h2{color:var(--navy)}h1{margin:0 0 8px;font-size:30px}.intro{color:var(--muted);line-height:1.6;margin:0 0 25px}.panel,.booking{background:white;border:1px solid var(--border);border-radius:10px;padding:22px;margin-bottom:18px;box-shadow:0 4px 16px rgba(7,26,51,.04)}.panel h2{margin-top:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin:12px 0 6px}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;color:var(--text);background:white}textarea{min-height:105px;resize:vertical}.full{grid-column:1/-1}.btn{border:1px solid #ccd5df;background:white;color:var(--navy);padding:11px 15px;border-radius:6px;font-weight:700}.btn.primary{background:var(--gold);border-color:var(--gold)}.btn.danger{color:var(--red);border-color:#e5bcbc}.btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.message{display:none;padding:13px;border-radius:6px;margin:15px 0;line-height:1.5}.message.success{display:block;background:#e8f5ed;color:#176239}.message.error{display:block;background:#fbeaea;color:#9a2424}.muted{color:var(--muted);font-size:13px;line-height:1.5}.status{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;text-transform:capitalize;background:#edf1f5}.status.pending{background:#fff4d9;color:#795300}.status.accepted{background:#e5f4eb;color:#176239}.status.cancelled,.status.declined{background:#fbeaea;color:#9a2424}.booking-head{display:flex;justify-content:space-between;gap:15px}.booking h3{margin:0;color:var(--navy)}.booking p{line-height:1.5;color:#526176}.empty{padding:20px;text-align:center;color:var(--muted)}footer{text-align:center;padding:22px;color:#718096;font-size:12px}@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.booking-head{flex-direction:column}header{align-items:flex-start}}
+</style></head>
+<body>
+<header><div class="brand">BREAK<span>MATCH</span></div><div><a href="dashboard.html">My Account</a> · <button id="signOut" class="btn" style="padding:7px 10px">Sign out</button></div></header>
+<main>
+<h1>Organisation Bookings</h1>
+<p class="intro">Submit assignment requests to approved BREAKMATCH contributors and track responses from your organisation dashboard.</p>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<section id="requestPanel" class="panel" hidden>
+<h2>New booking request</h2>
+<p id="contributorSummary" class="muted"></p>
+<form id="bookingForm">
+<div class="grid">
+<div class="full"><label for="organisation">Booking organisation</label><select id="organisation" required></select></div>
+<div><label for="title">Assignment title</label><input id="title" maxlength="160" required placeholder="e.g. Match report – Munster v Leinster"></div>
+<div><label for="sport">Sport</label><input id="sport" placeholder="e.g. Rugby"></div>
+<div class="full"><label for="description">Assignment brief</label><textarea id="description" minlength="10" maxlength="8000" required placeholder="Explain the coverage required, deliverables, deadlines and any relevant editorial information."></textarea></div>
+<div><label for="startDate">Start date</label><input id="startDate" type="date" required></div>
+<div><label for="endDate">End date</label><input id="endDate" type="date" required></div>
+<div><label for="location">Coverage location</label><input id="location" placeholder="City, venue or remote"></div>
+<div><label for="fee">Proposed contributor fee</label><input id="fee" type="number" min="0" step="0.01" required placeholder="0.00"></div>
+<div><label for="currency">Fee currency</label><select id="currency"><option>GBP</option><option>EUR</option><option>USD</option><option>ZAR</option><option>AUD</option><option>NZD</option><option>CAD</option></select></div>
+<div><label for="travel">Travel expenses</label><select id="travel"><option value="not_offered">Not offered</option><option value="offered">Offered</option><option value="to_be_agreed">To be agreed</option></select></div>
+<div><label for="travelAmount">Travel amount (optional)</label><input id="travelAmount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="full"><label for="travelNotes">Travel details</label><input id="travelNotes" maxlength="1000" placeholder="e.g. mileage reimbursed at agreed rate"></div>
+<div class="full"><label for="notes">Additional notes to contributor (optional)</label><textarea id="notes" maxlength="3000"></textarea></div>
+</div>
+<p class="muted">The contributor fee is your proposed payment to the journalist. BREAKMATCH's £5 service fee is shown separately and is charged to the organisation per booking. A request is not confirmed until the contributor accepts it.</p>
+<div class="actions"><button class="btn primary" id="submitRequest" type="submit">Send booking request</button><button class="btn" type="button" id="clearContributor">Choose another contributor</button></div>
+</form>
+</section>
+<section class="panel"><h2>Your organisation's booking activity</h2><p class="muted">Requests and confirmed assignments for your verified organisation(s).</p><div id="loading">Checking your organisation memberships…</div><div id="bookingList"></div></section>
+</main>
+<footer>BREAKMATCH Sports Media · The Stories Behind The Sport</footer>
+<script>
+const SUPABASE_URL="https://smfymoihhxqbacmnfjvc.supabase.co",SUPABASE_KEY="sb_publishable_gJaJ9wfmYomsU_SfbyxH8Q_-F19PCop";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),el=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);let contributorId=params.get("contributor"),user=null,orgs=[],orgIds=[];
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateLabel=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+function message(t,error=false){el("message").textContent=t;el("message").className="message "+(error?"error":"success");}
+async function loadMemberships(){
+ const {data,error}=await db.from("organisation_members").select("organisation_id,role,membership_status,organisations(id,name,verification_status)").eq("user_id",user.id).eq("membership_status","active");
+ if(error)throw error;
+ orgs=(data||[]).filter(m=>["owner","admin","booker"].includes(m.role)&&m.organisations?.verification_status==="verified").map(m=>m.organisations);
+ orgIds=[...new Set(orgs.map(o=>o.id))];
+ el("organisation").innerHTML=orgs.map(o=>'<option value="'+o.id+'">'+safe(o.name)+'</option>').join("");
+ if(contributorId){const {data:person,error:pe}=await db.from("contributors").select("id,full_name,professional_role,primary_city,primary_country").eq("id",contributorId).maybeSingle();if(pe)throw pe;if(!person)throw new Error("That contributor could not be found or is no longer bookable.");el("contributorSummary").textContent=person.full_name+" · "+(person.professional_role||"Contributor")+" · "+[person.primary_city,person.primary_country].filter(Boolean).join(", ");if(orgs.length){el("requestPanel").hidden=false;}}
+ if(!orgs.length){el("requestPanel").hidden=true;message("Your account is not currently linked to a verified organisation with booking permissions. Organisation verification and membership must be completed before you can submit requests.",true);}
+}
+async function loadBookings(){
+ if(!orgIds.length){el("bookingList").innerHTML='<div class="empty">No verified organisation memberships are linked to this account yet.</div>';return;}
+ const {data,error}=await db.from("booking_requests").select("id,organisation_id,assignment_title,start_date,end_date,proposed_fee_amount,currency,status,organisations(name)").in("organisation_id",orgIds).order("created_at",{ascending:false});
+ if(error)throw error;
+ el("bookingList").innerHTML=data?.length?data.map(b=>'<article class="booking"><div class="booking-head"><div><h3>'+safe(b.assignment_title)+'</h3><p>'+safe(b.organisations?.name||"Organisation")+' · '+dateLabel(b.start_date)+(b.end_date!==b.start_date?" – "+dateLabel(b.end_date):"")+'</p></div><span class="status '+safe(b.status)+'">'+safe(b.status.replaceAll("_"," "))+'</span></div><p>Proposed fee: <strong>'+new Intl.NumberFormat(undefined,{style:"currency",currency:b.currency.trim()}).format(Number(b.proposed_fee_amount))+'</strong></p>'+(["pending","accepted"].includes(b.status)?'<div class="actions"><button class="btn danger" data-cancel="'+b.id+'">Cancel request / booking</button></div>':"")+'</article>').join(""):'<div class="empty">No booking requests have been submitted yet.</div>';
+ el("bookingList").querySelectorAll("[data-cancel]").forEach(btn=>btn.onclick=async()=>{const reason=prompt("Optional cancellation reason:");if(reason===null)return;btn.disabled=true;const {error}=await db.rpc("cancel_press_booking_request",{p_booking_request_id:btn.dataset.cancel,p_reason:reason||null});if(error){message(error.message,true);btn.disabled=false;}else{message("Booking cancelled.");await loadBookings();}});
+}
+el("bookingForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=el("submitRequest");b.disabled=true;b.textContent="Sending request…";
+ try{
+  if(!contributorId)throw new Error("Choose a contributor from the Global Map first.");
+  if(el("endDate").value<el("startDate").value)throw new Error("The end date must be on or after the start date.");
+  const {data,error}=await db.rpc("create_press_booking_request",{p_organisation_id:el("organisation").value,p_contributor_id:contributorId,p_assignment_title:el("title").value.trim(),p_assignment_description:el("description").value.trim(),p_start_date:el("startDate").value,p_end_date:el("endDate").value,p_proposed_fee_amount:Number(el("fee").value),p_currency:el("currency").value,p_sport:el("sport").value.trim()||null,p_coverage_location:el("location").value.trim()||null,p_travel_expenses:el("travel").value,p_travel_expense_amount:el("travelAmount").value?Number(el("travelAmount").value):null,p_travel_expense_notes:el("travelNotes").value.trim()||null,p_organisation_notes:el("notes").value.trim()||null});
+  if(error)throw error;message("Booking request sent successfully. The contributor will see it in My Bookings. Request reference: "+data);el("bookingForm").reset();el("currency").value="GBP";await loadBookings();
+ }catch(err){message(err.message||"We couldn't submit the booking request.",true);}finally{b.disabled=false;b.textContent="Send booking request";}
+});
+el("clearContributor").onclick=()=>{location.href="global-map.html";};
+el("signOut").onclick=async()=>{await db.auth.signOut();location.replace("login.html");};
+async function start(){try{const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user){location.replace("login.html");return;}user=data.user;await loadMemberships();await loadBookings();el("loading").hidden=true;if(contributorId){const today=new Date().toISOString().slice(0,10);el("startDate").min=today;el("endDate").min=today;}}catch(e){el("loading").textContent=e.message||"Unable to load organisation bookings.";message(e.message||"Unable to load organisation bookings.",true);}}
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session)location.replace("login.html");});start();
+</script></body></html>
