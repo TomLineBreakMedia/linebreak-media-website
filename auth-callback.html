@@ -123,7 +123,7 @@ const client = window.supabase.createClient(
   SUPABASE_KEY,
   {
     auth: {
-      detectSessionInUrl: true,
+      detectSessionInUrl: false,
       persistSession: true,
       autoRefreshToken: true
     }
@@ -150,8 +150,11 @@ function goToLogin() {
 
 async function initialise() {
   const params = new URLSearchParams(window.location.search);
-  const errorDescription = params.get("error_description");
-  const errorCode = params.get("error_code");
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const errorDescription =
+    params.get("error_description") || hashParams.get("error_description");
+  const errorCode =
+    params.get("error_code") || hashParams.get("error_code");
 
   if (errorDescription || errorCode) {
     showSection("loading");
@@ -162,44 +165,66 @@ async function initialise() {
     return;
   }
 
-  // Supabase processes the verification URL asynchronously during client startup.
-  // Wait for that exchange to finish before checking whether a session exists.
   try {
-    await client.auth.initialize();
-  } catch (initialiseError) {
+    // Handle the PKCE code format used by current Supabase signup links.
+    const code = params.get("code");
+    if (code) {
+      const { error } = await client.auth.exchangeCodeForSession(code);
+      if (error) throw error;
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } else {
+      // Handle Supabase email links that redirect with token_hash and type.
+      const tokenHash = params.get("token_hash");
+      const type = params.get("type");
+      if (tokenHash && type) {
+        const { error } = await client.auth.verifyOtp({
+          token_hash: tokenHash,
+          type
+        });
+        if (error) throw error;
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        // Also support implicit-flow links that return access/refresh tokens in the URL hash.
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        if (accessToken && refreshToken) {
+          const { error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+          if (error) throw error;
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    }
+
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+
+    if (!data.session) {
+      showSection("loading");
+      showMessage(
+        "We couldn't establish a session from this link. Please return to the login page and request a fresh verification email.",
+        "error"
+      );
+      return;
+    }
+
+    if (sessionStorage.getItem("breakmatch_recovery") === "true") {
+      showSection("recovery");
+      return;
+    }
+
+    showSection("verified");
+  } catch (callbackError) {
     showSection("loading");
     showMessage(
-      initialiseError instanceof Error
-        ? initialiseError.message
-        : "We could not complete the verification link. Please request a new one.",
+      callbackError instanceof Error
+        ? callbackError.message
+        : "We could not complete this verification link. Please request a new one.",
       "error"
     );
-    return;
   }
-
-  const { data, error } = await client.auth.getSession();
-
-  if (error) {
-    showSection("loading");
-    showMessage(error.message, "error");
-    return;
-  }
-
-  if (!data.session) {
-    showSection("loading");
-    showMessage(
-      "We couldn't find an active verification session. The link may have expired. Please request a new one.",
-      "error"
-    );
-    return;
-  }
-
-  if (sessionStorage.getItem("breakmatch_recovery") === "true") {
-    showSection("recovery");
-    return;
-  }
-
-  showSection("verified");
 }
 
 client.auth.onAuthStateChange((event) => {
