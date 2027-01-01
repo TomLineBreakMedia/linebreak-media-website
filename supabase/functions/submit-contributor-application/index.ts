@@ -160,7 +160,9 @@ async function notifyAdminOfApplication(
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const adminEmail = Deno.env.get("BREAKMATCH_ADMIN_EMAIL");
   const adminUserId = Deno.env.get("BREAKMATCH_ADMIN_USER_ID");
-  const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\/$/, "");
+  const configuredSiteUrl = Deno.env.get("BREAKMATCH_SITE_URL");
+  if (!configuredSiteUrl) throw new Error("BREAKMATCH_SITE_URL is not configured");
+  const siteUrl = configuredSiteUrl.replace(/\/$/, "");
   const from = Deno.env.get("RESEND_FROM_EMAIL") ||
     "BREAKMATCH Sports Media <applications@send.breakmatch.media>";
 
