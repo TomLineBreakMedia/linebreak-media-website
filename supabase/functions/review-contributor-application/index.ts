@@ -245,7 +245,9 @@ export default {
 
             if (applicationError) throw applicationError;
 
-            const siteUrl = (Deno.env.get("BREAKMATCH_SITE_URL") || "https://breakmatch.media").replace(/\/$/, "");
+            const configuredSiteUrl = Deno.env.get("BREAKMATCH_SITE_URL");
+            if (!configuredSiteUrl) throw new Error("BREAKMATCH_SITE_URL is not configured");
+            const siteUrl = configuredSiteUrl.replace(/\/$/, "");
             const content = applicantEmailContent(action, application.full_name, notes, siteUrl);
             await sendApplicantEmail(application.email, content.subject, content.html, content.text);
             emailSent = true;
