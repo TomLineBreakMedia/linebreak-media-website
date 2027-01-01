@@ -3,16 +3,12 @@
 -- Adds single-use email review tokens and an atomic approval RPC.
 
 ALTER TABLE public.contributors
-  ADD COLUMN IF NOT EXISTS email text,
   ADD COLUMN IF NOT EXISTS specialisms text[] NOT NULL DEFAULT '{}'::text[],
   ADD COLUMN IF NOT EXISTS languages text[] NOT NULL DEFAULT '{}'::text[],
   ADD COLUMN IF NOT EXISTS experience text,
   ADD COLUMN IF NOT EXISTS qualifications text,
   ADD COLUMN IF NOT EXISTS portfolio_links jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS availability text;
-
-CREATE INDEX IF NOT EXISTS contributors_email_lower_idx
-  ON public.contributors (lower(email)) WHERE email IS NOT NULL;
 
 ALTER TABLE public.contributor_applications
   ADD COLUMN IF NOT EXISTS approved_contributor_id uuid
@@ -243,23 +239,30 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-BEGIN
+BEGIN 
   IF NEW.email IS NULL THEN
     RETURN NEW;
   END IF;
 
-  UPDATE public.contributors
-     SET user_id = NEW.id,
-         updated_at = now()
-   WHERE lower(email) = lower(NEW.email)
-     AND is_active = true
-     AND is_publicly_approved = true
-     AND user_id IS NULL
-     AND NOT EXISTS (
-       SELECT 1
-         FROM public.contributors existing
-        WHERE existing.user_id = NEW.id
-     );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.contributors existing WHERE existing.user_id = NEW.id
+  ) THEN
+    UPDATE public.contributors c
+       SET user_id = NEW.id,
+           updated_at = now()
+     WHERE c.id = (
+       SELECT a.approved_contributor_id
+         FROM public.contributor_applications a
+        WHERE lower(a.email) = lower(NEW.email)
+          AND a.status = 'approved'
+          AND a.approved_contributor_id IS NOT NULL
+        ORDER BY a.reviewed_at DESC NULLS LAST
+        LIMIT 1
+     )
+       AND c.is_active = true
+       AND c.is_publicly_approved = true
+       AND c.user_id IS NULL;
+  END IF;
 
   RETURN NEW;
 END;
